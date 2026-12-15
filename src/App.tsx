@@ -140,7 +140,7 @@ export default function App() {
             </h1>
 
             <p className="mt-4 text-base text-slate-300 leading-relaxed max-w-2xl">
-              Expand Gemini&apos;s embedded remote browser to full viewport width with zero black side bars or preserved aspect ratio. Includes a toolbar popup, auto-fullscreen on detection, customizable button styling, keyboard shortcuts, draggable position memory, and resilient selectors.
+              Expand Gemini&apos;s embedded remote browser to full viewport width with zero black side bars or preserved aspect ratio. Includes a toolbar popup, keyboard shortcuts, draggable position memory, and resilient selectors.
             </p>
 
             {error && (

@@ -1,6 +1,6 @@
 # Gemini Remote Browser Fullscreen
 
-Expand Gemini's embedded remote browser (`gemini.google.com`) to true fullscreen with zero black side bars or preserved aspect ratio, draggable floating controls, automatic detection, customizable button styling, and keyboard shortcuts.
+Expand Gemini's embedded remote browser (`gemini.google.com`) to true fullscreen with zero black side bars or preserved aspect ratio, draggable floating controls, and keyboard shortcuts.
 
 **Developed by Saranaeswar S**
 
@@ -82,17 +82,13 @@ If you are using the deployed companion web app:
 
 ## Extension Popup Settings
 
-Click the pinned extension icon in your browser toolbar to customize all preferences (saved automatically via `chrome.storage.sync`):
+Click the pinned extension icon in your browser toolbar to manage preferences (saved automatically via `chrome.storage.sync`):
 
 - **Enable Extension:** Turns the floating button and fullscreen integration on or off on Gemini tabs without uninstalling.
-- **Auto-Fullscreen on Detect:** When enabled, automatically expands the remote browser to fullscreen as soon as it opens on the page (triggers once per session so pressing `Esc` lets you exit normally).
 - **Fullscreen Scaling:**
   - **Stretch (No Bars):** Fills `100vw × 100vh` edge-to-edge (`object-fit: fill`), eliminating black side bars.
   - **Keep Aspect Ratio:** Scales up while preserving original remote stream proportions (`object-fit: contain`).
-- **Button Appearance:**
-  - **Color:** Pick from quick presets or choose any custom hex color using the color picker (text and icon contrast adjust automatically).
-  - **Opacity:** Adjust button transparency from `25%` to `100%`.
-  - **Corner Radius:** Adjust roundness from `0px` (square) to `24px` (pill), or click **Reset** to restore the default look.
+- **Toggle Fullscreen:** Enters or exits fullscreen on the active Gemini tab.
 - **Reset Button Position:** Snaps the draggable button back to the default top-center position.
 - **Keyboard Shortcut:** Displays your active shortcut (default `Alt+Shift+F`). Click **Customize** to copy `chrome://extensions/shortcuts` and paste it into your address bar to bind any key combination you prefer.
 

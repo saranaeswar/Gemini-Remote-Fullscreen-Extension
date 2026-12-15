@@ -35,7 +35,7 @@ const INSTALL_STEPS = [
     step: '05',
     title: 'Use on Gemini',
     detail:
-      'Start a Gemini task that opens the remote browser. The draggable FULLSCREEN button appears automatically, remembers where you place it, and lets you customize its style and scaling.'
+      'Start a Gemini task that opens the remote browser. The draggable FULLSCREEN button appears automatically, remembers where you place it, and lets you switch Stretch vs Keep Aspect Ratio scaling.'
   }
 ];
 
@@ -64,16 +64,6 @@ const UPGRADES = [
     feature: 'Selector Resilience',
     before: 'Hardcoded .iframe-container selector',
     after: 'Multi-level fallback selectors plus open shadowRoot style injection inside vnc-viewer'
-  },
-  {
-    feature: 'Auto-Fullscreen Mode',
-    before: 'Manual button click required every time',
-    after: 'Optional Auto-Fullscreen toggle expands remote browser automatically upon detection'
-  },
-  {
-    feature: 'Button Appearance',
-    before: 'Fixed green button styling',
-    after: 'Customizable button color, opacity (25–100%), and corner radius (0–24px) saved in chrome.storage'
   }
 ];
 

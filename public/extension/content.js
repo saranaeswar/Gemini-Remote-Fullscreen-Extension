@@ -6,17 +6,12 @@
 
   const DEFAULT_SETTINGS = {
     enabled: true,
-    autoFullscreen: false,
     aspectMode: 'stretch', // 'stretch' | 'contain'
-    buttonPos: null,
-    buttonColor: '#0f172a',
-    buttonOpacity: 100,
-    buttonRadius: 10
+    buttonPos: null
   };
 
   let settings = { ...DEFAULT_SETTINGS };
   let activeContainer = null;
-  const autoTriggeredContainers = new WeakSet();
   let rafScheduled = false;
   let isDragging = false;
   let dragMoved = false;
@@ -60,25 +55,26 @@
       user-select: none;
       touch-action: none;
       pointer-events: auto;
-      transition: filter 150ms ease, border-color 150ms ease, box-shadow 150ms ease, opacity 150ms ease;
+      transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
     }
     .fs-btn:hover {
-      filter: brightness(1.12);
+      background: #1e293b;
       border-color: #10b981;
       box-shadow: 0 12px 28px -5px rgba(16, 185, 129, 0.25), 0 0 0 1px rgba(16, 185, 129, 0.35);
     }
     .fs-btn.dragging {
       cursor: grabbing;
+      opacity: 0.92;
       transition: none;
     }
     .fs-btn.active {
+      background: #065f46;
       border-color: #34d399;
-      box-shadow: 0 12px 28px -5px rgba(16, 185, 129, 0.35), 0 0 0 1px rgba(52, 211, 153, 0.55);
     }
     .grip {
       display: inline-flex;
       align-items: center;
-      opacity: 0.65;
+      color: #94a3b8;
       flex-shrink: 0;
     }
     .icon {
@@ -87,11 +83,8 @@
       color: #10b981;
       flex-shrink: 0;
     }
-    .fs-btn.light-surface .icon {
-      color: #059669;
-    }
     .fs-btn.active .icon {
-      color: currentColor;
+      color: #ffffff;
     }
     .label {
       white-space: nowrap;
@@ -128,36 +121,6 @@
     if (root && !host.isConnected) {
       root.appendChild(host);
     }
-  }
-
-  function isLightHexColor(hex) {
-    if (typeof hex !== 'string') return false;
-    const clean = hex.replace('#', '').trim();
-    if (!/^[0-9a-fA-F]{6}$/.test(clean)) return false;
-    const r = parseInt(clean.slice(0, 2), 16);
-    const g = parseInt(clean.slice(2, 4), 16);
-    const b = parseInt(clean.slice(4, 6), 16);
-    const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-    return luminance > 0.62;
-  }
-
-  function applyButtonStyle() {
-    const color = /^#[0-9a-fA-F]{6}$/.test(settings.buttonColor)
-      ? settings.buttonColor
-      : DEFAULT_SETTINGS.buttonColor;
-    const opacityNum = Number.isFinite(Number(settings.buttonOpacity))
-      ? Math.min(100, Math.max(25, Number(settings.buttonOpacity)))
-      : DEFAULT_SETTINGS.buttonOpacity;
-    const radiusNum = Number.isFinite(Number(settings.buttonRadius))
-      ? Math.min(28, Math.max(0, Number(settings.buttonRadius)))
-      : DEFAULT_SETTINGS.buttonRadius;
-
-    const isLight = isLightHexColor(color);
-    btn.style.backgroundColor = color;
-    btn.style.color = isLight ? '#0f172a' : '#ffffff';
-    btn.style.opacity = String(opacityNum / 100);
-    btn.style.borderRadius = `${radiusNum}px`;
-    btn.classList.toggle('light-surface', isLight);
   }
 
   function isElementVisible(el) {
@@ -308,6 +271,46 @@
     }
   }
 
+  function updateButtonUI() {
+    mountHost();
+
+    const container = findRemoteBrowserContainer();
+    applyTargetAttributes(container);
+
+    const shouldShow = Boolean(settings.enabled && container);
+    const fsActive = isCurrentlyFullscreen();
+
+    // Hide floating button during native fullscreen because native top-layer hides body nodes;
+    // keep visible as "EXIT FULLSCREEN" during CSS pseudo-fullscreen fallback.
+    const hideInNativeFs = document.fullscreenElement === container && Boolean(container);
+
+    if (!shouldShow || hideInNativeFs) {
+      btn.style.display = 'none';
+      return;
+    }
+
+    btn.style.display = 'inline-flex';
+    const labelEl = btn.querySelector('.label');
+    if (fsActive) {
+      btn.classList.add('active');
+      if (labelEl) labelEl.textContent = 'EXIT FULLSCREEN';
+    } else {
+      btn.classList.remove('active');
+      if (labelEl) labelEl.textContent = 'FULLSCREEN';
+    }
+
+    applyButtonPosition();
+  }
+
+  function scheduleUpdate() {
+    if (rafScheduled) return;
+    rafScheduled = true;
+    requestAnimationFrame(() => {
+      rafScheduled = false;
+      updateButtonUI();
+    });
+  }
+
   async function enterFullscreen(container) {
     if (!container) return;
     applyTargetAttributes(container);
@@ -320,7 +323,7 @@
         return;
       }
     } catch {
-      // Fallback if triggered via background command or auto-fullscreen without user gesture
+      // Fallback if triggered via background command without direct user gesture
     }
 
     container.classList.add('brocode-pseudo-fullscreen');
@@ -355,61 +358,6 @@
     } else {
       await enterFullscreen(container);
     }
-  }
-
-  function updateButtonUI() {
-    mountHost();
-    applyButtonStyle();
-
-    const container = findRemoteBrowserContainer();
-    applyTargetAttributes(container);
-
-    // Optional Auto-Fullscreen: trigger once per newly detected container
-    if (
-      settings.enabled &&
-      settings.autoFullscreen &&
-      container &&
-      !autoTriggeredContainers.has(container)
-    ) {
-      autoTriggeredContainers.add(container);
-      if (!isCurrentlyFullscreen()) {
-        enterFullscreen(container);
-        return;
-      }
-    }
-
-    const shouldShow = Boolean(settings.enabled && container);
-    const fsActive = isCurrentlyFullscreen();
-
-    // Hide floating button during native fullscreen because native top-layer hides body nodes;
-    // keep visible as "EXIT FULLSCREEN" during CSS pseudo-fullscreen fallback.
-    const hideInNativeFs = document.fullscreenElement === container && Boolean(container);
-
-    if (!shouldShow || hideInNativeFs) {
-      btn.style.display = 'none';
-      return;
-    }
-
-    btn.style.display = 'inline-flex';
-    const labelEl = btn.querySelector('.label');
-    if (fsActive) {
-      btn.classList.add('active');
-      if (labelEl) labelEl.textContent = 'EXIT FULLSCREEN';
-    } else {
-      btn.classList.remove('active');
-      if (labelEl) labelEl.textContent = 'FULLSCREEN';
-    }
-
-    applyButtonPosition();
-  }
-
-  function scheduleUpdate() {
-    if (rafScheduled) return;
-    rafScheduled = true;
-    requestAnimationFrame(() => {
-      rafScheduled = false;
-      updateButtonUI();
-    });
   }
 
   // Pointer-based dragging with click vs drag discrimination
@@ -511,12 +459,8 @@
   chrome.storage.sync.get(DEFAULT_SETTINGS, (items) => {
     settings = {
       enabled: typeof items.enabled === 'boolean' ? items.enabled : true,
-      autoFullscreen: typeof items.autoFullscreen === 'boolean' ? items.autoFullscreen : false,
       aspectMode: items.aspectMode === 'contain' ? 'contain' : 'stretch',
-      buttonPos: items.buttonPos ?? null,
-      buttonColor: typeof items.buttonColor === 'string' ? items.buttonColor : DEFAULT_SETTINGS.buttonColor,
-      buttonOpacity: typeof items.buttonOpacity === 'number' ? items.buttonOpacity : DEFAULT_SETTINGS.buttonOpacity,
-      buttonRadius: typeof items.buttonRadius === 'number' ? items.buttonRadius : DEFAULT_SETTINGS.buttonRadius
+      buttonPos: items.buttonPos ?? null
     };
     scheduleUpdate();
   });
@@ -529,36 +473,11 @@
         exitFullscreen();
       }
     }
-    if (changes.autoFullscreen) {
-      settings.autoFullscreen = Boolean(changes.autoFullscreen.newValue);
-      if (settings.autoFullscreen && settings.enabled) {
-        const current = findRemoteBrowserContainer();
-        if (current && !isCurrentlyFullscreen()) {
-          autoTriggeredContainers.add(current);
-          enterFullscreen(current);
-        }
-      }
-    }
     if (changes.aspectMode) {
       settings.aspectMode = changes.aspectMode.newValue === 'contain' ? 'contain' : 'stretch';
     }
     if (changes.buttonPos) {
       settings.buttonPos = changes.buttonPos.newValue ?? null;
-    }
-    if (changes.buttonColor) {
-      settings.buttonColor = typeof changes.buttonColor.newValue === 'string'
-        ? changes.buttonColor.newValue
-        : DEFAULT_SETTINGS.buttonColor;
-    }
-    if (changes.buttonOpacity) {
-      settings.buttonOpacity = typeof changes.buttonOpacity.newValue === 'number'
-        ? changes.buttonOpacity.newValue
-        : DEFAULT_SETTINGS.buttonOpacity;
-    }
-    if (changes.buttonRadius) {
-      settings.buttonRadius = typeof changes.buttonRadius.newValue === 'number'
-        ? changes.buttonRadius.newValue
-        : DEFAULT_SETTINGS.buttonRadius;
     }
     scheduleUpdate();
   });

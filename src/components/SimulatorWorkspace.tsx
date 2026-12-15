@@ -5,42 +5,17 @@ import type { AspectMode, ButtonPosition } from '../types/extension';
 
 const STORAGE_KEY = 'brocode_gemini_fs_sim_v2';
 
-const PRESET_COLORS = [
-  { label: 'Slate', hex: '#0f172a' },
-  { label: 'Emerald', hex: '#065f46' },
-  { label: 'Blue', hex: '#1d4ed8' },
-  { label: 'Violet', hex: '#7c3aed' },
-  { label: 'Black', hex: '#000000' }
-];
-
 interface SimState {
   enabled: boolean;
-  autoFullscreen: boolean;
   aspectMode: AspectMode;
   buttonPos: ButtonPosition | null;
-  buttonColor: string;
-  buttonOpacity: number;
-  buttonRadius: number;
 }
 
 const DEFAULT_SIM_STATE: SimState = {
   enabled: true,
-  autoFullscreen: false,
   aspectMode: 'stretch',
-  buttonPos: null,
-  buttonColor: '#0f172a',
-  buttonOpacity: 100,
-  buttonRadius: 10
+  buttonPos: null
 };
-
-function isLightHexColor(hex: string): boolean {
-  const clean = hex.replace('#', '').trim();
-  if (!/^[0-9a-fA-F]{6}$/.test(clean)) return false;
-  const r = parseInt(clean.slice(0, 2), 16);
-  const g = parseInt(clean.slice(2, 4), 16);
-  const b = parseInt(clean.slice(4, 6), 16);
-  return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.62;
-}
 
 export const SimulatorWorkspace: React.FC = () => {
   const [simState, setSimState] = useState<SimState>(() => {
@@ -50,27 +25,13 @@ export const SimulatorWorkspace: React.FC = () => {
         const parsed = JSON.parse(saved) as Partial<SimState>;
         return {
           enabled: typeof parsed.enabled === 'boolean' ? parsed.enabled : true,
-          autoFullscreen:
-            typeof parsed.autoFullscreen === 'boolean' ? parsed.autoFullscreen : false,
           aspectMode: parsed.aspectMode === 'contain' ? 'contain' : 'stretch',
           buttonPos:
             parsed.buttonPos &&
             typeof parsed.buttonPos.left === 'number' &&
             typeof parsed.buttonPos.top === 'number'
               ? parsed.buttonPos
-              : null,
-          buttonColor:
-            typeof parsed.buttonColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(parsed.buttonColor)
-              ? parsed.buttonColor
-              : DEFAULT_SIM_STATE.buttonColor,
-          buttonOpacity:
-            typeof parsed.buttonOpacity === 'number'
-              ? Math.min(100, Math.max(25, parsed.buttonOpacity))
-              : DEFAULT_SIM_STATE.buttonOpacity,
-          buttonRadius:
-            typeof parsed.buttonRadius === 'number'
-              ? Math.min(24, Math.max(0, parsed.buttonRadius))
-              : DEFAULT_SIM_STATE.buttonRadius
+              : null
         };
       }
     } catch {
@@ -87,7 +48,6 @@ export const SimulatorWorkspace: React.FC = () => {
 
   const viewportRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
-  const prevRemoteActiveRef = useRef(remoteActive);
   const dragMeta = useRef({
     active: false,
     moved: false,
@@ -111,20 +71,12 @@ export const SimulatorWorkspace: React.FC = () => {
     setIsFullscreen((prev) => !prev);
   }, [simState.enabled, remoteActive]);
 
-  // Turn off fullscreen if extension disabled or remote browser closed;
-  // Auto-enter fullscreen when remote browser newly appears and autoFullscreen is enabled
+  // Turn off fullscreen if extension disabled or remote browser closed
   useEffect(() => {
     if (!simState.enabled || !remoteActive) {
       setIsFullscreen(false);
-    } else if (
-      simState.autoFullscreen &&
-      !prevRemoteActiveRef.current &&
-      remoteActive
-    ) {
-      setIsFullscreen(true);
     }
-    prevRemoteActiveRef.current = remoteActive;
-  }, [simState.enabled, simState.autoFullscreen, remoteActive]);
+  }, [simState.enabled, remoteActive]);
 
   // Simulate Alt+Shift+F keyboard command & Escape exit
   useEffect(() => {
@@ -215,15 +167,6 @@ export const SimulatorWorkspace: React.FC = () => {
     setTimeout(() => setResetFeedback(false), 1200);
   };
 
-  const resetStyle = () => {
-    setSimState((prev) => ({
-      ...prev,
-      buttonColor: DEFAULT_SIM_STATE.buttonColor,
-      buttonOpacity: DEFAULT_SIM_STATE.buttonOpacity,
-      buttonRadius: DEFAULT_SIM_STATE.buttonRadius
-    }));
-  };
-
   const copyShortcutUrl = async () => {
     try {
       await navigator.clipboard.writeText('chrome://extensions/shortcuts');
@@ -234,25 +177,17 @@ export const SimulatorWorkspace: React.FC = () => {
     }
   };
 
-  const lightButton = isLightHexColor(simState.buttonColor);
-
-  const buttonStyle: React.CSSProperties = {
-    ...(simState.buttonPos
-      ? {
-          left: `${simState.buttonPos.left}px`,
-          top: `${simState.buttonPos.top}px`,
-          transform: 'none'
-        }
-      : {
-          left: '50%',
-          top: '12px',
-          transform: 'translateX(-50%)'
-        }),
-    backgroundColor: simState.buttonColor,
-    color: lightButton ? '#0f172a' : '#ffffff',
-    opacity: simState.buttonOpacity / 100,
-    borderRadius: `${simState.buttonRadius}px`
-  };
+  const buttonStyle: React.CSSProperties = simState.buttonPos
+    ? {
+        left: `${simState.buttonPos.left}px`,
+        top: `${simState.buttonPos.top}px`,
+        transform: 'none'
+      }
+    : {
+        left: '50%',
+        top: '12px',
+        transform: 'translateX(-50%)'
+      };
 
   return (
     <section id="simulator" className="py-12 border-t border-slate-800/80">
@@ -262,7 +197,7 @@ export const SimulatorWorkspace: React.FC = () => {
             01. Interactive Extension Simulator
           </h2>
           <p className="mt-1.5 text-sm text-slate-400 max-w-2xl">
-            Test auto-fullscreen detection, drag the floating button, customize its color, opacity, and corner radius, and switch scaling modes. Press <kbd className="px-1.5 py-0.5 text-xs bg-slate-800 border border-slate-700 rounded text-slate-200">Alt+Shift+F</kbd> to toggle.
+            Test the toolbar popup, drag the floating button anywhere inside the Gemini viewport, and switch between Stretch and Keep Aspect Ratio scaling. Press <kbd className="px-1.5 py-0.5 text-xs bg-slate-800 border border-slate-700 rounded text-slate-200">Alt+Shift+F</kbd> to toggle.
           </p>
         </div>
 
@@ -300,7 +235,7 @@ export const SimulatorWorkspace: React.FC = () => {
             {/* Viewport Frame */}
             <div
               ref={viewportRef}
-              className="relative w-full h-[490px] bg-black overflow-hidden select-none"
+              className="relative w-full h-[430px] bg-black overflow-hidden select-none"
             >
               {/* Simulated Gemini Chat Background when not fullscreen */}
               {!isFullscreen && (
@@ -336,9 +271,7 @@ export const SimulatorWorkspace: React.FC = () => {
                         Remote browser container is not in the page DOM
                       </p>
                       <p className="text-xs text-slate-500 mt-1">
-                        {simState.autoFullscreen
-                          ? 'Auto-Fullscreen is ON: click Simulate Remote Browser Active to trigger fullscreen immediately on detection.'
-                          : 'MutationObserver automatically hides the floating button until Gemini opens a remote browser session.'}
+                        MutationObserver automatically hides the floating button until Gemini opens a remote browser session.
                       </p>
                     </div>
                   )}
@@ -404,27 +337,19 @@ export const SimulatorWorkspace: React.FC = () => {
                   onPointerCancel={handlePointerUp}
                   style={buttonStyle}
                   title="Drag to move · Click to toggle fullscreen"
-                  className={`absolute z-30 inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold border shadow-lg touch-none select-none transition-shadow ${
+                  className={`absolute z-30 inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold border shadow-lg touch-none select-none transition-colors ${
                     isDragging
-                      ? 'cursor-grabbing border-emerald-400'
+                      ? 'cursor-grabbing opacity-90 bg-slate-800 border-emerald-400 text-white'
                       : isFullscreen
-                        ? 'cursor-grab border-emerald-400'
-                        : 'cursor-grab border-emerald-500/60 hover:border-emerald-400'
+                        ? 'cursor-grab bg-emerald-900 border-emerald-400 text-white hover:bg-emerald-800'
+                        : 'cursor-grab bg-slate-900 border-emerald-500/60 text-white hover:bg-slate-800 hover:border-emerald-400'
                   }`}
                 >
-                  <GripVertical className="w-3.5 h-3.5 opacity-65 shrink-0" />
+                  <GripVertical className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                   {isFullscreen ? (
-                    <Minimize2
-                      className={`w-3.5 h-3.5 shrink-0 ${
-                        lightButton ? 'text-emerald-700' : 'text-emerald-300'
-                      }`}
-                    />
+                    <Minimize2 className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
                   ) : (
-                    <Maximize2
-                      className={`w-3.5 h-3.5 shrink-0 ${
-                        lightButton ? 'text-emerald-700' : 'text-emerald-400'
-                      }`}
-                    />
+                    <Maximize2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
                   )}
                   <span className="whitespace-nowrap">
                     {isFullscreen ? 'EXIT FULLSCREEN' : 'FULLSCREEN'}
@@ -437,7 +362,7 @@ export const SimulatorWorkspace: React.FC = () => {
 
         {/* Right 4 cols: Live Interactive Popup Replica */}
         <div className="lg:col-span-4 flex flex-col items-center lg:items-stretch">
-          <div className="w-full max-w-[348px] mx-auto rounded-xl border border-slate-800 bg-[#0f172a] p-4 shadow-xl">
+          <div className="w-full max-w-[340px] mx-auto rounded-xl border border-slate-800 bg-[#0f172a] p-4 shadow-xl">
             <div className="flex items-center gap-2.5 pb-3 border-b border-slate-800">
               <img
                 src="/extension/icons/icon48.png"
@@ -461,69 +386,32 @@ export const SimulatorWorkspace: React.FC = () => {
             </div>
 
             <div className="space-y-2.5 py-3">
-              {/* On / Off & Auto-Fullscreen Switches */}
-              <div className="p-3 rounded-lg bg-slate-800/80 border border-slate-700/70 space-y-2.5">
-                <div className="flex items-center justify-between gap-3">
-                  <div>
-                    <div className="text-xs font-semibold text-slate-100">Enable Extension</div>
-                    <div className="text-[11px] text-slate-400">
-                      Show draggable button on Gemini
-                    </div>
+              {/* On / Off Switch */}
+              <div className="flex items-center justify-between gap-3 p-3 rounded-lg bg-slate-800/80 border border-slate-700/70">
+                <div>
+                  <div className="text-xs font-semibold text-slate-100">Enable Extension</div>
+                  <div className="text-[11px] text-slate-400">
+                    Show draggable button on Gemini
                   </div>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={simState.enabled}
-                    aria-label="Enable Extension"
-                    onClick={() =>
-                      setSimState((prev) => ({ ...prev, enabled: !prev.enabled }))
-                    }
-                    className={`relative inline-flex h-5 w-10 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-emerald-400 ${
-                      simState.enabled ? 'bg-emerald-500' : 'bg-slate-600'
-                    }`}
-                  >
-                    <span
-                      className={`pointer-events-none inline-block h-4 w-4 rounded-full bg-white shadow transition-transform duration-150 ${
-                        simState.enabled ? 'translate-x-5' : 'translate-x-0'
-                      }`}
-                    />
-                  </button>
                 </div>
-
-                <div className="pt-2.5 border-t border-slate-700/70 flex items-center justify-between gap-3">
-                  <div>
-                    <div className="text-xs font-semibold text-slate-100">
-                      Auto-Fullscreen on Detect
-                    </div>
-                    <div className="text-[11px] text-slate-400">
-                      Expand automatically when opened
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={simState.autoFullscreen}
-                    aria-label="Auto-Fullscreen on Detect"
-                    onClick={() =>
-                      setSimState((prev) => {
-                        const next = !prev.autoFullscreen;
-                        if (next && prev.enabled && remoteActive) {
-                          setIsFullscreen(true);
-                        }
-                        return { ...prev, autoFullscreen: next };
-                      })
-                    }
-                    className={`relative inline-flex h-5 w-10 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-emerald-400 ${
-                      simState.autoFullscreen ? 'bg-emerald-500' : 'bg-slate-600'
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={simState.enabled}
+                  aria-label="Enable Extension"
+                  onClick={() =>
+                    setSimState((prev) => ({ ...prev, enabled: !prev.enabled }))
+                  }
+                  className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-emerald-400 ${
+                    simState.enabled ? 'bg-emerald-500' : 'bg-slate-600'
+                  }`}
+                >
+                  <span
+                    className={`pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow transition-transform duration-150 ${
+                      simState.enabled ? 'translate-x-5' : 'translate-x-0'
                     }`}
-                  >
-                    <span
-                      className={`pointer-events-none inline-block h-4 w-4 rounded-full bg-white shadow transition-transform duration-150 ${
-                        simState.autoFullscreen ? 'translate-x-5' : 'translate-x-0'
-                      }`}
-                    />
-                  </button>
-                </div>
+                  />
+                </button>
               </div>
 
               {/* Stretch vs Keep Aspect Ratio */}
@@ -532,7 +420,7 @@ export const SimulatorWorkspace: React.FC = () => {
                 <div className="text-[11px] text-slate-400 mt-0.5">
                   Choose how the remote browser fills your screen
                 </div>
-                <div className="grid grid-cols-2 gap-1 mt-2 p-1 rounded-lg bg-slate-900 border border-slate-700/70">
+                <div className="grid grid-cols-2 gap-1 mt-2.5 p-1 rounded-lg bg-slate-900 border border-slate-700/70">
                   <button
                     type="button"
                     onClick={() =>
@@ -559,106 +447,6 @@ export const SimulatorWorkspace: React.FC = () => {
                   >
                     Keep Aspect Ratio
                   </button>
-                </div>
-              </div>
-
-              {/* Button Appearance Customization */}
-              <div className="p-3 rounded-lg bg-slate-800/80 border border-slate-700/70 space-y-2.5">
-                <div className="flex items-center justify-between gap-2">
-                  <div>
-                    <div className="text-xs font-semibold text-slate-100">
-                      Button Appearance
-                    </div>
-                    <div className="text-[11px] text-slate-400">
-                      Color, opacity, and corner radius
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={resetStyle}
-                    className="text-[11px] font-semibold text-emerald-400 hover:underline cursor-pointer"
-                  >
-                    Reset
-                  </button>
-                </div>
-
-                <div className="pt-2 border-t border-slate-700/70 space-y-2.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11.5px] font-medium text-slate-300">Color</span>
-                    <div className="flex items-center gap-1.5">
-                      {PRESET_COLORS.map((preset) => (
-                        <button
-                          key={preset.hex}
-                          type="button"
-                          aria-label={preset.label}
-                          onClick={() =>
-                            setSimState((prev) => ({ ...prev, buttonColor: preset.hex }))
-                          }
-                          style={{ backgroundColor: preset.hex }}
-                          className={`w-4.5 h-4.5 rounded border cursor-pointer transition-transform hover:scale-110 ${
-                            simState.buttonColor.toLowerCase() === preset.hex
-                              ? 'border-2 border-emerald-400'
-                              : 'border-white/25'
-                          }`}
-                        />
-                      ))}
-                      <input
-                        type="color"
-                        aria-label="Custom button color"
-                        value={simState.buttonColor}
-                        onChange={(e) =>
-                          setSimState((prev) => ({ ...prev, buttonColor: e.target.value }))
-                        }
-                        className="w-6 h-5 p-0 border border-slate-600 rounded bg-transparent cursor-pointer"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="space-y-1">
-                    <div className="flex items-center justify-between text-[11px]">
-                      <span className="font-medium text-slate-300">Opacity</span>
-                      <span className="font-mono text-slate-200 tabular-nums">
-                        {simState.buttonOpacity}%
-                      </span>
-                    </div>
-                    <input
-                      type="range"
-                      min={25}
-                      max={100}
-                      step={5}
-                      value={simState.buttonOpacity}
-                      onChange={(e) =>
-                        setSimState((prev) => ({
-                          ...prev,
-                          buttonOpacity: Number(e.target.value)
-                        }))
-                      }
-                      className="w-full accent-emerald-500 cursor-pointer"
-                    />
-                  </div>
-
-                  <div className="space-y-1">
-                    <div className="flex items-center justify-between text-[11px]">
-                      <span className="font-medium text-slate-300">Corner Radius</span>
-                      <span className="font-mono text-slate-200 tabular-nums">
-                        {simState.buttonRadius}px
-                      </span>
-                    </div>
-                    <input
-                      type="range"
-                      min={0}
-                      max={24}
-                      step={1}
-                      value={simState.buttonRadius}
-                      onChange={(e) =>
-                        setSimState((prev) => ({
-                          ...prev,
-                          buttonRadius: Number(e.target.value)
-                        }))
-                      }
-                      className="w-full accent-emerald-500 cursor-pointer"
-                    />
-                  </div>
                 </div>
               </div>
 
