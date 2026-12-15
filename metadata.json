@@ -1,0 +1,6 @@
+{
+  "name": "Gemini Remote Browser Fullscreen",
+  "description": "Chrome extension builder and live simulator for Gemini Remote Browser Fullscreen. Developed by Saranaeswar S.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

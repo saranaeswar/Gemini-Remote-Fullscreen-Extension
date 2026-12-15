@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Gemini Remote Browser Fullscreen</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <div class="popup">
+      <header class="header">
+        <div class="brand">
+          <img src="icons/icon48.png" alt="Extension icon" class="brand-icon" width="28" height="28" />
+          <div class="brand-text">
+            <h1 class="title">Gemini Remote Fullscreen</h1>
+            <p id="tab-status" class="subtitle">Checking active tab...</p>
+          </div>
+        </div>
+      </header>
+
+      <main class="controls">
+        <section class="card">
+          <div class="row">
+            <div>
+              <div class="label">Enable Extension</div>
+              <div class="hint">Show draggable fullscreen button on Gemini</div>
+            </div>
+            <label class="switch" aria-label="Enable extension">
+              <input type="checkbox" id="toggle-enabled" />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="row divider-top">
+            <div>
+              <div class="label">Auto-Fullscreen on Detect</div>
+              <div class="hint">Expand automatically when remote browser opens</div>
+            </div>
+            <label class="switch" aria-label="Auto-Fullscreen on Detect">
+              <input type="checkbox" id="toggle-auto-fs" />
+              <span class="slider"></span>
+            </label>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="label">Fullscreen Scaling</div>
+          <div class="hint">Choose how the remote browser fills your screen</div>
+          <div class="segmented" role="radiogroup" aria-label="Fullscreen scaling mode">
+            <button type="button" class="seg-btn" id="mode-stretch" data-mode="stretch">
+              Stretch (No Bars)
+            </button>
+            <button type="button" class="seg-btn" id="mode-contain" data-mode="contain">
+              Keep Aspect Ratio
+            </button>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="row">
+            <div>
+              <div class="label">Button Appearance</div>
+              <div class="hint">Customize color, opacity, and corner radius</div>
+            </div>
+            <button type="button" id="btn-reset-style" class="link-btn">Reset</button>
+          </div>
+
+          <div class="appearance-grid">
+            <div class="color-row">
+              <span class="sub-label">Color</span>
+              <div class="swatches" id="color-swatches">
+                <button type="button" class="swatch" data-color="#0f172a" style="background:#0f172a" aria-label="Slate"></button>
+                <button type="button" class="swatch" data-color="#065f46" style="background:#065f46" aria-label="Emerald"></button>
+                <button type="button" class="swatch" data-color="#1d4ed8" style="background:#1d4ed8" aria-label="Blue"></button>
+                <button type="button" class="swatch" data-color="#7c3aed" style="background:#7c3aed" aria-label="Violet"></button>
+                <button type="button" class="swatch" data-color="#000000" style="background:#000000" aria-label="Black"></button>
+                <input type="color" id="input-btn-color" class="color-input" aria-label="Custom button color" />
+              </div>
+            </div>
+
+            <div class="slider-row">
+              <div class="slider-header">
+                <span class="sub-label">Opacity</span>
+                <span id="val-opacity" class="mono-val">100%</span>
+              </div>
+              <input type="range" id="input-btn-opacity" min="25" max="100" step="5" />
+            </div>
+
+            <div class="slider-row">
+              <div class="slider-header">
+                <span class="sub-label">Corner Radius</span>
+                <span id="val-radius" class="mono-val">10px</span>
+              </div>
+              <input type="range" id="input-btn-radius" min="0" max="24" step="1" />
+            </div>
+          </div>
+        </section>
+
+        <section class="actions">
+          <button type="button" id="btn-toggle-fs" class="primary-btn">
+            Toggle Fullscreen
+          </button>
+          <button type="button" id="btn-reset-pos" class="secondary-btn">
+            Reset Button Position
+          </button>
+        </section>
+
+        <section class="shortcut-row">
+          <div class="shortcut-meta">
+            <span class="shortcut-label">Keyboard Shortcut</span>
+            <kbd id="shortcut-kbd" class="kbd">Alt+Shift+F</kbd>
+          </div>
+          <button type="button" id="btn-copy-shortcuts" class="link-btn" title="Copy chrome://extensions/shortcuts">
+            Customize
+          </button>
+        </section>
+      </main>
+
+      <footer class="footer">
+        <span class="dev-credit">Developed by Saranaeswar S</span>
+      </footer>
+    </div>
+    <script src="popup.js"></script>
+  </body>
+</html>
