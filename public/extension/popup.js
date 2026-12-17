@@ -1,9 +1,10 @@
 const DEFAULT_SETTINGS = {
   enabled: true,
   aspectMode: 'stretch',
+  cropTopBar: true,
+  cropUrlBar: true,
   hideTakeControl: true,
   hideArrows: true,
-  cropUrlBar: true,
   buttonPos: null
 };
 
@@ -41,6 +42,7 @@ function loadSettings() {
   chrome.storage.sync.get(DEFAULT_SETTINGS, (items) => {
     toggleEnabled.checked = typeof items.enabled === 'boolean' ? items.enabled : true;
     renderAspectMode(items.aspectMode === 'contain' ? 'contain' : 'stretch');
+    renderOnOffGroup('cropTopBar', typeof items.cropTopBar === 'boolean' ? items.cropTopBar : true);
     renderOnOffGroup('cropUrlBar', typeof items.cropUrlBar === 'boolean' ? items.cropUrlBar : true);
     renderOnOffGroup('hideTakeControl', typeof items.hideTakeControl === 'boolean' ? items.hideTakeControl : true);
     renderOnOffGroup('hideArrows', typeof items.hideArrows === 'boolean' ? items.hideArrows : true);

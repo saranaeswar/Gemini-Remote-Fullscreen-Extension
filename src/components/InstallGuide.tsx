@@ -71,9 +71,14 @@ const UPGRADES = [
     after: 'Auto-enabled ON/OFF switches in popup to hide Take control and round < > screenshot arrows in fullscreen'
   },
   {
-    feature: 'Top URL & Title Bar Crop',
+    feature: 'Crop FullScreen URL Inside FullScreen',
     before: 'Remote browser title and address bar remain visible at the top',
-    after: 'Auto-enabled 6.2% top crop removes the remote URL bar in fullscreen with an ON/OFF toggle in popup'
+    after: 'Auto-enabled 6.2% top crop hides the remote address bar in fullscreen with an ON/OFF toggle in popup'
+  },
+  {
+    feature: 'Crop Top URL & Title Bar',
+    before: 'No quick display or multi-crop switcher inside fullscreen',
+    after: 'Auto-enabled hover toolbar inside fullscreen with Fill, Balanced (85vw), Fit, Crop bar (6.2%), and Crop tabs+URL (8.3%) buttons'
   }
 ];
 

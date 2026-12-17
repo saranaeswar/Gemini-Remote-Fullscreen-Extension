@@ -90,9 +90,10 @@ Click the pinned extension icon in your browser toolbar to manage preferences (s
   - **Stretch (No Bars):** Fills `100vw × 100vh` edge-to-edge (`object-fit: fill`), eliminating black side bars.
   - **Keep Aspect Ratio:** Scales up while preserving original remote stream proportions (`object-fit: contain`).
 - **Fullscreen Cleanup (All ON by default):**
-  - **Crop Top URL & Title Bar:** Crops the top `6.2%` of the remote browser stream in fullscreen to hide the remote address bar (turn off anytime to show the full top bar).
-  - **Hide "Take control" Button:** Hides the control task button while in fullscreen and restores it on exit.
-  - **Hide Navigation Arrows:** Hides the round `<` `>` screenshot navigation arrows while in fullscreen and restores them on exit.
+  - **Crop Top URL & Title Bar:** Enables the floating control bar inside fullscreen (`Fill`, `Balanced` 85vw, `Fit`, `Crop bar` 6.2%, and `Crop tabs+URL` 8.3%) so you can adjust framing or crop depth without leaving fullscreen.
+  - **Crop FullScreen URL Inside FullScreen:** Automatically crops the top `6.2%` of the remote browser stream in fullscreen to hide the remote address bar (turn off anytime to show the full top bar).
+  - **Hide "Take control" Icon:** Hides the control task button while in fullscreen and restores it on exit.
+  - **Hide `< >` Navigation Arrows:** Hides the round `<` `>` screenshot navigation arrows while in fullscreen and restores them on exit.
 - **Toggle Fullscreen:** Enters or exits fullscreen on the active Gemini tab.
 - **Reset Button Position:** Snaps the draggable button back to the default top-center position.
 - **Keyboard Shortcut:** Displays your active shortcut (default `Alt+Shift+F`). Click **Customize** to copy `chrome://extensions/shortcuts` and paste it into your address bar to bind any key combination you prefer.

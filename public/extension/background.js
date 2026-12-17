@@ -1,9 +1,10 @@
 const DEFAULT_SETTINGS = {
   enabled: true,
   aspectMode: 'stretch',
+  cropTopBar: true,
+  cropUrlBar: true,
   hideTakeControl: true,
   hideArrows: true,
-  cropUrlBar: true,
   buttonPos: null
 };
 
@@ -12,9 +13,10 @@ chrome.runtime.onInstalled.addListener(() => {
     chrome.storage.sync.set({
       enabled: typeof items.enabled === 'boolean' ? items.enabled : DEFAULT_SETTINGS.enabled,
       aspectMode: items.aspectMode === 'contain' ? 'contain' : 'stretch',
+      cropTopBar: typeof items.cropTopBar === 'boolean' ? items.cropTopBar : DEFAULT_SETTINGS.cropTopBar,
+      cropUrlBar: typeof items.cropUrlBar === 'boolean' ? items.cropUrlBar : DEFAULT_SETTINGS.cropUrlBar,
       hideTakeControl: typeof items.hideTakeControl === 'boolean' ? items.hideTakeControl : DEFAULT_SETTINGS.hideTakeControl,
       hideArrows: typeof items.hideArrows === 'boolean' ? items.hideArrows : DEFAULT_SETTINGS.hideArrows,
-      cropUrlBar: typeof items.cropUrlBar === 'boolean' ? items.cropUrlBar : DEFAULT_SETTINGS.cropUrlBar,
       buttonPos: items.buttonPos ?? null
     });
   });

@@ -4,20 +4,23 @@
   if (window.__brocodeGeminiFsLoaded) return;
   window.__brocodeGeminiFsLoaded = true;
 
-  // Share of the remote screen's height taken by the title bar + address bar (~67 / 1080px)
-  const URL_BAR_CROP = 0.062;
-  const URL_BAR_SCALE = 1 / (1 - URL_BAR_CROP);
+  const CROP_SMALL = 0.062; // Chromium title + address bar (~67px of 1080)
+  const CROP_LARGE = 0.083; // Chrome tab strip + address bar (~90px of 1080)
 
   const DEFAULT_SETTINGS = {
     enabled: true,
     aspectMode: 'stretch', // 'stretch' | 'contain'
-    hideTakeControl: true,
-    hideArrows: true,
-    cropUrlBar: true,
+    cropTopBar: true,      // "Crop Top URL & Title Bar" (in-fullscreen .fs-bar)
+    cropUrlBar: true,      // "Crop FullScreen URL Inside FullScreen" (auto 6.2% top crop)
+    hideTakeControl: true, // "Hide Take control Icon"
+    hideArrows: true,      // "Hide < > Navigation Arrows"
     buttonPos: null
   };
 
   let settings = { ...DEFAULT_SETTINGS };
+  let fsBarMode = 'fill'; // 'fill' | 'mid' | 'fit'
+  let fsCropAmount = CROP_SMALL; // 0 | CROP_SMALL | CROP_LARGE
+
   let activeContainer = null;
   let rafScheduled = false;
   let isDragging = false;
@@ -161,7 +164,6 @@
       }
     }
 
-    // Fallback: locate <vnc-viewer> directly and walk up to its outer container
     const vnc = document.querySelector('vnc-viewer');
     if (vnc && isElementVisible(vnc)) {
       return (
@@ -171,7 +173,6 @@
       );
     }
 
-    // Fallback: remote desktop or remote browser iframe
     const remoteIframe = document.querySelector(
       'iframe[src*="vnc" i], iframe[title*="remote" i], iframe[title*="browser" i], iframe[aria-label*="remote" i]'
     );
@@ -180,6 +181,119 @@
     }
 
     return null;
+  }
+
+  function getEffectiveMetrics() {
+    const activeCrop = settings.cropTopBar
+      ? fsCropAmount
+      : settings.cropUrlBar
+        ? CROP_SMALL
+        : 0;
+    const scale = activeCrop ? 1 / (1 - activeCrop) : 1;
+    const activeMode = settings.cropTopBar
+      ? fsBarMode
+      : settings.aspectMode === 'contain'
+        ? 'fit'
+        : 'fill';
+
+    return {
+      crop: activeCrop,
+      scale,
+      mode: activeMode,
+      objectFit: activeMode === 'fit' ? 'contain' : 'fill',
+      width: activeMode === 'mid' ? '85vw' : '100vw',
+      left: activeMode === 'mid' ? '7.5vw' : '0'
+    };
+  }
+
+  function applyMetricsToContainer(container) {
+    if (!container) return;
+    const metrics = getEffectiveMetrics();
+    const scaleStr = metrics.scale.toFixed(6);
+
+    if (container.style.getPropertyValue('--s') !== scaleStr) {
+      container.style.setProperty('--s', scaleStr);
+    }
+    if (container.style.getPropertyValue('--of') !== metrics.objectFit) {
+      container.style.setProperty('--of', metrics.objectFit);
+    }
+    if (container.style.getPropertyValue('--w') !== metrics.width) {
+      container.style.setProperty('--w', metrics.width);
+    }
+    if (container.style.getPropertyValue('--l') !== metrics.left) {
+      container.style.setProperty('--l', metrics.left);
+    }
+  }
+
+  function ensureFsBar(container) {
+    if (!container) return null;
+    let bar = container.querySelector(':scope > .fs-bar');
+
+    if (!settings.enabled || !settings.cropTopBar) {
+      if (bar) bar.remove();
+      return null;
+    }
+
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.className = 'fs-bar';
+
+      const items = [
+        ['fill', 'Fill'],
+        ['mid', 'Balanced'],
+        ['fit', 'Fit'],
+        ['crop1', 'Crop bar'],
+        ['crop2', 'Crop tabs+URL']
+      ];
+
+      items.forEach(([key, label]) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = label;
+        button.dataset.k = key;
+
+        // Prevent pointer events inside .fs-bar from hitting the remote VNC canvas
+        button.addEventListener('pointerdown', (e) => e.stopPropagation());
+        button.addEventListener('mousedown', (e) => e.stopPropagation());
+        button.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+
+          if (key === 'crop1') {
+            fsCropAmount = fsCropAmount === CROP_SMALL ? 0 : CROP_SMALL;
+          } else if (key === 'crop2') {
+            fsCropAmount = fsCropAmount === CROP_LARGE ? 0 : CROP_LARGE;
+          } else {
+            fsBarMode = key;
+          }
+
+          applyMetricsToContainer(container);
+          syncFsBarButtons(bar);
+          syncVncShadowStyles(container);
+        });
+
+        bar.appendChild(button);
+      });
+
+      container.appendChild(bar);
+    }
+
+    syncFsBarButtons(bar);
+    return bar;
+  }
+
+  function syncFsBarButtons(bar) {
+    if (!bar) return;
+    bar.querySelectorAll('button').forEach((button) => {
+      const k = button.dataset.k;
+      const isOn =
+        k === fsBarMode ||
+        (k === 'crop1' && fsCropAmount === CROP_SMALL) ||
+        (k === 'crop2' && fsCropAmount === CROP_LARGE);
+      if (button.classList.contains('on') !== isOn) {
+        button.classList.toggle('on', isOn);
+      }
+    });
   }
 
   // Inject scaling and overlay rules inside vnc-viewer's open shadowRoot if Gemini uses Shadow DOM
@@ -195,21 +309,12 @@
       vnc.shadowRoot.appendChild(styleEl);
     }
 
-    const fit = settings.aspectMode === 'contain' ? 'contain' : 'fill';
     const isFs =
       document.fullscreenElement === container ||
       container.classList.contains('brocode-pseudo-fullscreen');
 
-    const heightExpr = settings.cropUrlBar
-      ? `calc(100vh * ${URL_BAR_SCALE.toFixed(6)})`
-      : '100vh';
-    const topExpr = settings.cropUrlBar
-      ? `calc(-100vh * ${(URL_BAR_SCALE - 1).toFixed(6)})`
-      : '0';
-    const objectPosRule =
-      settings.cropUrlBar && settings.aspectMode === 'contain'
-        ? 'object-position: center bottom !important;'
-        : '';
+    const metrics = getEffectiveMetrics();
+    const scaleStr = metrics.scale.toFixed(6);
 
     const hideArrowsRule = settings.hideArrows
       ? `
@@ -222,7 +327,7 @@
       `
       : '';
 
-    styleEl.textContent = isFs
+    const nextCss = isFs
       ? `
         :host {
           width: 100vw !important;
@@ -233,38 +338,50 @@
           display: block !important;
         }
         canvas, video, img, iframe {
-          width: 100vw !important;
-          height: ${heightExpr} !important;
+          width: ${metrics.width} !important;
+          height: calc(100vh * ${scaleStr}) !important;
+          top: calc(-100vh * (${scaleStr} - 1)) !important;
+          left: ${metrics.left} !important;
           max-width: none !important;
           max-height: none !important;
-          object-fit: ${fit} !important;
-          ${objectPosRule}
+          object-fit: ${metrics.objectFit} !important;
           position: fixed !important;
-          left: 0 !important;
-          top: ${topExpr} !important;
           transform: none !important;
         }
         ${hideArrowsRule}
       `
       : '';
+
+    if (styleEl.textContent !== nextCss) {
+      styleEl.textContent = nextCss;
+    }
+  }
+
+  function setAttrIfChanged(el, name, value) {
+    if (el.getAttribute(name) !== value) {
+      el.setAttribute(name, value);
+    }
   }
 
   function applyTargetAttributes(container) {
     if (activeContainer && activeContainer !== container) {
       activeContainer.removeAttribute('data-brocode-fs-target');
-      activeContainer.removeAttribute('data-brocode-aspect');
-      activeContainer.removeAttribute('data-brocode-crop-url');
+      activeContainer.removeAttribute('data-brocode-fs-bar');
       activeContainer.removeAttribute('data-brocode-hide-arrows');
       activeContainer.classList.remove('brocode-pseudo-fullscreen');
+      const oldBar = activeContainer.querySelector(':scope > .fs-bar');
+      if (oldBar) oldBar.remove();
     }
 
     activeContainer = container;
     if (!container) return;
 
-    container.setAttribute('data-brocode-fs-target', 'true');
-    container.setAttribute('data-brocode-aspect', settings.aspectMode === 'contain' ? 'contain' : 'stretch');
-    container.setAttribute('data-brocode-crop-url', settings.cropUrlBar ? 'true' : 'false');
-    container.setAttribute('data-brocode-hide-arrows', settings.hideArrows ? 'true' : 'false');
+    setAttrIfChanged(container, 'data-brocode-fs-target', 'true');
+    setAttrIfChanged(container, 'data-brocode-fs-bar', settings.cropTopBar ? 'true' : 'false');
+    setAttrIfChanged(container, 'data-brocode-hide-arrows', settings.hideArrows ? 'true' : 'false');
+
+    applyMetricsToContainer(container);
+    ensureFsBar(container);
     syncVncShadowStyles(container);
   }
 
@@ -342,6 +459,8 @@
     const activeFullscreen = Boolean(settings.enabled && isFs);
 
     candidates.forEach((el) => {
+      if (el.closest('.fs-bar') || el.classList.contains('fs-bar')) return;
+
       const text = (el.textContent || '').trim();
       const aria = (el.getAttribute('aria-label') || '').trim();
       const title = (el.getAttribute('title') || '').trim();
@@ -367,7 +486,9 @@
           el.dataset.brocodePrevDisplay = el.style.display || '';
           el.setAttribute('data-brocode-hidden-control', 'true');
         }
-        el.style.setProperty('display', 'none', 'important');
+        if (el.style.getPropertyValue('display') !== 'none') {
+          el.style.setProperty('display', 'none', 'important');
+        }
       } else {
         restoreElementDisplay(el);
       }
@@ -385,8 +506,6 @@
 
     handleOverlays(fsActive);
 
-    // Hide floating button during native fullscreen because native top-layer hides body nodes;
-    // keep visible as "EXIT FULLSCREEN" during CSS pseudo-fullscreen fallback.
     const hideInNativeFs = document.fullscreenElement === container && Boolean(container);
 
     if (!shouldShow || hideInNativeFs) {
@@ -492,9 +611,9 @@
     }
     if (!dragMoved) return;
 
-    const clamped = clampPosition(btnStartLeft + dx, btnStartTop + dy);
-    btn.style.left = `${clamped.left}px`;
-    btn.style.top = `${clamped.top}px`;
+    const next = clampPosition(btnStartLeft + dx, btnStartTop + dy);
+    btn.style.left = `${next.left}px`;
+    btn.style.top = `${next.top}px`;
   });
 
   function finishDrag(e) {
@@ -522,7 +641,6 @@
   btn.addEventListener('pointerup', finishDrag);
   btn.addEventListener('pointercancel', finishDrag);
 
-  // Local keyboard shortcut fallback (Alt+Shift+F) + Escape to exit pseudo-fullscreen
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && activeContainer && activeContainer.classList.contains('brocode-pseudo-fullscreen')) {
       exitFullscreen();
@@ -548,7 +666,6 @@
     }
   });
 
-  // Replace setInterval with MutationObserver for zero-polling DOM detection
   const observer = new MutationObserver(() => {
     scheduleUpdate();
   });
@@ -560,16 +677,18 @@
     attributeFilter: ['class', 'style', 'hidden', 'aria-hidden']
   });
 
-  // Load initial settings & subscribe to live changes from popup
   chrome.storage.sync.get(DEFAULT_SETTINGS, (items) => {
     settings = {
       enabled: typeof items.enabled === 'boolean' ? items.enabled : true,
       aspectMode: items.aspectMode === 'contain' ? 'contain' : 'stretch',
+      cropTopBar: typeof items.cropTopBar === 'boolean' ? items.cropTopBar : true,
+      cropUrlBar: typeof items.cropUrlBar === 'boolean' ? items.cropUrlBar : true,
       hideTakeControl: typeof items.hideTakeControl === 'boolean' ? items.hideTakeControl : true,
       hideArrows: typeof items.hideArrows === 'boolean' ? items.hideArrows : true,
-      cropUrlBar: typeof items.cropUrlBar === 'boolean' ? items.cropUrlBar : true,
       buttonPos: items.buttonPos ?? null
     };
+    fsBarMode = settings.aspectMode === 'contain' ? 'fit' : 'fill';
+    fsCropAmount = settings.cropUrlBar ? CROP_SMALL : 0;
     scheduleUpdate();
   });
 
@@ -583,15 +702,26 @@
     }
     if (changes.aspectMode) {
       settings.aspectMode = changes.aspectMode.newValue === 'contain' ? 'contain' : 'stretch';
+      fsBarMode = settings.aspectMode === 'contain' ? 'fit' : 'fill';
+    }
+    if (changes.cropTopBar) {
+      settings.cropTopBar = Boolean(changes.cropTopBar.newValue);
+      if (!settings.cropTopBar) {
+        fsBarMode = settings.aspectMode === 'contain' ? 'fit' : 'fill';
+        fsCropAmount = settings.cropUrlBar ? CROP_SMALL : 0;
+      }
+    }
+    if (changes.cropUrlBar) {
+      settings.cropUrlBar = Boolean(changes.cropUrlBar.newValue);
+      fsCropAmount = settings.cropUrlBar
+        ? (fsCropAmount === CROP_LARGE ? CROP_LARGE : CROP_SMALL)
+        : 0;
     }
     if (changes.hideTakeControl) {
       settings.hideTakeControl = Boolean(changes.hideTakeControl.newValue);
     }
     if (changes.hideArrows) {
       settings.hideArrows = Boolean(changes.hideArrows.newValue);
-    }
-    if (changes.cropUrlBar) {
-      settings.cropUrlBar = Boolean(changes.cropUrlBar.newValue);
     }
     if (changes.buttonPos) {
       settings.buttonPos = changes.buttonPos.newValue ?? null;
