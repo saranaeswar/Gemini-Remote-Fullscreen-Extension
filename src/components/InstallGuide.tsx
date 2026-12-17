@@ -35,20 +35,15 @@ const INSTALL_STEPS = [
     step: '05',
     title: 'Use on Gemini',
     detail:
-      'Start a Gemini task that opens the remote browser. The draggable green FULLSCREEN button appears automatically, remembers where you place it, and lets you switch Cover vs Fit scaling plus independent bar/overlay toggles.'
+      'Start a Gemini task that opens the remote browser. The draggable FULLSCREEN button appears automatically, remembers where you place it, and lets you switch Stretch vs Keep Aspect Ratio scaling.'
   }
 ];
 
 const UPGRADES = [
   {
-    feature: 'Aspect-Correct Scaling (Cover & Fit)',
-    before: 'object-fit: fill stretched width and distorted text',
-    after: 'Reads real canvas/video/img dimensions dynamically and scales uniformly on both axes (Cover default, Fit optional)'
-  },
-  {
-    feature: 'Persistent Local Storage',
-    before: 'Reset on page reload',
-    after: 'All 6 independent toggles and button position saved via chrome.storage.local'
+    feature: 'Popup Controls & Storage',
+    before: 'No popup UI or saved preferences',
+    after: 'Popup with On/Off switch, Stretch vs Keep Aspect Ratio toggle, Reset Position, and chrome.storage.sync'
   },
   {
     feature: 'Keyboard Shortcut',
@@ -58,22 +53,27 @@ const UPGRADES = [
   {
     feature: 'DOM Detection',
     before: '1000ms setInterval polling',
-    after: 'MutationObserver + ResizeObserver for zero idle polling'
+    after: 'MutationObserver throttled via requestAnimationFrame for zero idle polling'
   },
   {
     feature: 'Button Positioning',
     before: 'Fixed top-center button',
-    after: 'Pointer-draggable green button clamped to viewport and persisted across reloads'
+    after: 'Pointer-draggable button clamped to viewport and persisted across reloads'
+  },
+  {
+    feature: 'Selector Resilience',
+    before: 'Hardcoded .iframe-container selector',
+    after: 'Multi-level fallback selectors plus open shadowRoot style injection inside vnc-viewer'
   },
   {
     feature: 'Fullscreen Overlay Cleanup',
     before: 'Take control and < > arrow buttons stay visible over fullscreen view',
-    after: 'Independent ON/OFF toggles (ON by default) in both popup and fullscreen bar; restored cleanly on exit'
+    after: 'Auto-enabled ON/OFF switches in popup to hide Take control and round < > screenshot arrows in fullscreen'
   },
   {
-    feature: 'Top Bar & Tab Crop (6.2% / 8.3%)',
-    before: 'Height-only crop squeezed aspect ratio',
-    after: 'Uniformly scaled and shifted up with independent Crop small bar (ON) and Crop tabs + URL (OFF) toggles'
+    feature: 'Top URL & Title Bar Crop',
+    before: 'Remote browser title and address bar remain visible at the top',
+    after: 'Auto-enabled 6.2% top crop removes the remote URL bar in fullscreen with an ON/OFF toggle in popup'
   }
 ];
 

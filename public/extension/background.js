@@ -1,24 +1,20 @@
 const DEFAULT_SETTINGS = {
   enabled: true,
-  scaleMode: 'cover',
-  showFsBar: true,
-  cropSmall: true,
-  cropTabsUrl: false,
+  aspectMode: 'stretch',
   hideTakeControl: true,
   hideArrows: true,
+  cropUrlBar: true,
   buttonPos: null
 };
 
 chrome.runtime.onInstalled.addListener(() => {
-  chrome.storage.local.get(DEFAULT_SETTINGS, (items) => {
-    chrome.storage.local.set({
+  chrome.storage.sync.get(DEFAULT_SETTINGS, (items) => {
+    chrome.storage.sync.set({
       enabled: typeof items.enabled === 'boolean' ? items.enabled : DEFAULT_SETTINGS.enabled,
-      scaleMode: items.scaleMode === 'fit' ? 'fit' : 'cover',
-      showFsBar: typeof items.showFsBar === 'boolean' ? items.showFsBar : DEFAULT_SETTINGS.showFsBar,
-      cropSmall: typeof items.cropSmall === 'boolean' ? items.cropSmall : DEFAULT_SETTINGS.cropSmall,
-      cropTabsUrl: typeof items.cropTabsUrl === 'boolean' ? items.cropTabsUrl : DEFAULT_SETTINGS.cropTabsUrl,
+      aspectMode: items.aspectMode === 'contain' ? 'contain' : 'stretch',
       hideTakeControl: typeof items.hideTakeControl === 'boolean' ? items.hideTakeControl : DEFAULT_SETTINGS.hideTakeControl,
       hideArrows: typeof items.hideArrows === 'boolean' ? items.hideArrows : DEFAULT_SETTINGS.hideArrows,
+      cropUrlBar: typeof items.cropUrlBar === 'boolean' ? items.cropUrlBar : DEFAULT_SETTINGS.cropUrlBar,
       buttonPos: items.buttonPos ?? null
     });
   });
