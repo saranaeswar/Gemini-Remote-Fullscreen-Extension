@@ -49,7 +49,7 @@ export default function App() {
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement('a');
       anchor.href = url;
-      anchor.download = 'gemini-remote-browser-fullscreen-v2.2.0.zip';
+      anchor.download = 'gemini-remote-browser-fullscreen-v2.3.0.zip';
       document.body.appendChild(anchor);
       anchor.click();
       anchor.remove();

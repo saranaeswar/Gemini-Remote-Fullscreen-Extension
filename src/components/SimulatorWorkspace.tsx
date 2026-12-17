@@ -60,7 +60,7 @@ export const SimulatorWorkspace: React.FC = () => {
   const [shortcutFeedback, setShortcutFeedback] = useState(false);
 
   const viewportRef = useRef<HTMLDivElement>(null);
-  const buttonRef = useRef<HTMLButtonElement>(null);
+  const buttonRef = useRef<HTMLDivElement>(null);
   const dragMeta = useRef({
     active: false,
     moved: false,
@@ -402,33 +402,55 @@ export const SimulatorWorkspace: React.FC = () => {
               )}
 
               {simState.enabled && remoteActive && (
-                <button
+                <div
                   ref={buttonRef}
-                  type="button"
-                  onPointerDown={handlePointerDown}
-                  onPointerMove={handlePointerMove}
-                  onPointerUp={handlePointerUp}
-                  onPointerCancel={handlePointerUp}
                   style={buttonStyle}
-                  title="Drag to move · Click to toggle fullscreen"
-                  className={`absolute z-30 inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold border shadow-lg touch-none select-none transition-colors ${
-                    isDragging
-                      ? 'cursor-grabbing opacity-90 bg-slate-800 border-emerald-400 text-white'
-                      : isFullscreen
-                        ? 'cursor-grab bg-emerald-900 border-emerald-400 text-white hover:bg-emerald-800'
-                        : 'cursor-grab bg-slate-900 border-emerald-500/60 text-white hover:bg-slate-800 hover:border-emerald-400'
-                  }`}
+                  className="absolute z-30 inline-flex items-center gap-1.5 p-1 rounded-xl bg-slate-900/95 border border-slate-700 shadow-lg select-none"
                 >
-                  <GripVertical className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                  {isFullscreen ? (
-                    <Minimize2 className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
-                  ) : (
-                    <Maximize2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                  )}
-                  <span className="whitespace-nowrap">
-                    {isFullscreen ? 'EXIT FULLSCREEN' : 'FULLSCREEN'}
-                  </span>
-                </button>
+                  <button
+                    type="button"
+                    onPointerDown={handlePointerDown}
+                    onPointerMove={handlePointerMove}
+                    onPointerUp={handlePointerUp}
+                    onPointerCancel={handlePointerUp}
+                    title="Drag to move · Click to toggle fullscreen"
+                    className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold border touch-none select-none transition-colors ${
+                      isDragging
+                        ? 'cursor-grabbing opacity-90 bg-slate-800 border-emerald-400 text-white'
+                        : isFullscreen
+                          ? 'cursor-grab bg-emerald-900 border-emerald-400 text-white hover:bg-emerald-800'
+                          : 'cursor-grab bg-slate-800 border-emerald-500/60 text-white hover:bg-slate-700 hover:border-emerald-400'
+                    }`}
+                  >
+                    <GripVertical className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                    {isFullscreen ? (
+                      <Minimize2 className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
+                    ) : (
+                      <Maximize2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                    )}
+                    <span className="whitespace-nowrap">
+                      {isFullscreen ? 'Exit Fullscreen' : 'FULLSCREEN'}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setSimState((prev) => ({
+                        ...prev,
+                        cropTabsUrl: !prev.cropTabsUrl
+                      }))
+                    }
+                    title="Hide Chrome tabs + URL bar (~8.3% top crop, uniform unstretched scale). Click to toggle ON/OFF."
+                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold border whitespace-nowrap transition-colors cursor-pointer ${
+                      simState.cropTabsUrl
+                        ? 'bg-emerald-500 border-emerald-400 text-emerald-950 hover:bg-emerald-400'
+                        : 'bg-slate-800 border-slate-700 text-slate-200 hover:bg-slate-700'
+                    }`}
+                  >
+                    Crop tabs+URL(Browser): {simState.cropTabsUrl ? 'ON' : 'OFF'}
+                  </button>
+                </div>
               )}
             </div>
           </div>

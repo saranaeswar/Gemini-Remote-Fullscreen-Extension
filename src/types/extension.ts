@@ -1,3 +1,4 @@
+export type AspectMode = 'stretch' | 'contain';
 export type ScaleMode = 'cover' | 'fit';
 
 export interface ButtonPosition {
@@ -23,19 +24,19 @@ export const EXTENSION_FILE_MANIFEST: Omit<ExtensionFileEntry, 'content'>[] = [
   {
     path: 'content.js',
     label: 'content.js',
-    role: 'Dynamic aspect-ratio Cover/Fit scaling, Shadow DOM button, 6-toggle fullscreen bar, and chrome.storage.local persistence',
+    role: 'Uniform unstretched scaling, draggable Shadow DOM dock with Crop tabs+URL(Browser) toggle, in-fullscreen toolbar, and chrome.storage.sync persistence',
     language: 'javascript'
   },
   {
     path: 'content.css',
     label: 'content.css',
-    role: 'Fullscreen container reset, dynamic CSS variable layout, and .fs-bar styling',
+    role: 'Fullscreen container reset, dynamic CSS variable layout, and in-fullscreen toolbar styling',
     language: 'css'
   },
   {
     path: 'background.js',
     label: 'background.js',
-    role: 'Default chrome.storage.local setup and keyboard command message dispatcher',
+    role: 'Default chrome.storage.sync setup and keyboard command message dispatcher',
     language: 'javascript'
   },
   {
@@ -53,7 +54,7 @@ export const EXTENSION_FILE_MANIFEST: Omit<ExtensionFileEntry, 'content'>[] = [
   {
     path: 'popup.js',
     label: 'popup.js',
-    role: 'Popup state sync with chrome.storage.local and active Gemini tab messaging',
+    role: 'Popup state sync with chrome.storage.sync and active Gemini tab messaging',
     language: 'javascript'
   }
 ];

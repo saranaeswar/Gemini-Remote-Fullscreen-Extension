@@ -27,10 +27,10 @@
   let dragMoved = false;
   let dragStartX = 0;
   let dragStartY = 0;
-  let btnStartLeft = 0;
-  let btnStartTop = 0;
+  let dockStartLeft = 0;
+  let dockStartTop = 0;
 
-  // Create Shadow DOM host for the floating button so Gemini CSS never interferes
+  // Create Shadow DOM host for the floating Gemini control dock
   const host = document.createElement('div');
   host.id = 'brocode-gemini-fs-host';
   host.style.cssText =
@@ -43,51 +43,76 @@
     :host {
       all: initial;
     }
-    .fs-btn {
+    .fs-dock {
       position: fixed;
       top: 12px;
       left: 50%;
       z-index: 2147483647;
       display: none;
       align-items: center;
-      gap: 8px;
-      padding: 10px 16px;
+      gap: 6px;
+      padding: 4px;
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      font-size: 13px;
-      font-weight: 600;
-      letter-spacing: 0.01em;
-      color: #ffffff;
-      background: #0f172a;
-      border: 1px solid rgba(16, 185, 129, 0.55);
-      border-radius: 10px;
-      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.06);
-      cursor: grab;
+      background: rgba(15, 23, 42, 0.94);
+      border: 1px solid rgba(51, 65, 85, 0.95);
+      border-radius: 12px;
+      box-shadow: 0 12px 28px -5px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.06);
       user-select: none;
       touch-action: none;
       pointer-events: auto;
-      transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+    }
+    .fs-dock.dragging {
+      opacity: 0.92;
+      cursor: grabbing;
+    }
+    .drag-handle {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 6px 5px;
+      color: #94a3b8;
+      cursor: grab;
+      border-radius: 7px;
+      flex-shrink: 0;
+    }
+    .drag-handle:hover {
+      background: rgba(255, 255, 255, 0.06);
+      color: #e2e8f0;
+    }
+    .fs-dock.dragging .drag-handle {
+      cursor: grabbing;
+    }
+    .fs-btn,
+    .crop-btn {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 12px;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      line-height: 1.1;
+      transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+    }
+    .fs-btn {
+      color: #ffffff;
+      background: #1e293b;
+      border: 1px solid rgba(16, 185, 129, 0.55);
     }
     .fs-btn:hover {
-      background: #1e293b;
+      background: #334155;
       border-color: #10b981;
-      box-shadow: 0 12px 28px -5px rgba(16, 185, 129, 0.25), 0 0 0 1px rgba(16, 185, 129, 0.35);
-    }
-    .fs-btn.dragging {
-      cursor: grabbing;
-      opacity: 0.92;
-      transition: none;
     }
     .fs-btn.active {
       background: #065f46;
       border-color: #34d399;
     }
-    .grip {
-      display: inline-flex;
-      align-items: center;
-      color: #94a3b8;
-      flex-shrink: 0;
-    }
-    .icon {
+    .fs-btn .icon {
       display: inline-flex;
       align-items: center;
       color: #10b981;
@@ -96,40 +121,155 @@
     .fs-btn.active .icon {
       color: #ffffff;
     }
-    .label {
-      white-space: nowrap;
-      line-height: 1;
+    .crop-btn {
+      background: #1e293b;
+      color: #cbd5e1;
+      border: 1px solid #334155;
     }
+    .crop-btn:hover {
+      background: #334155;
+      color: #ffffff;
+    }
+    .crop-btn.on {
+      background: #10b981;
+      border-color: #34d399;
+      color: #052e16;
+    }
+    .crop-btn.on:hover {
+      background: #34d399;
+      color: #052e16;
+    }
+  `;
+
+  const dock = document.createElement('div');
+  dock.className = 'fs-dock';
+  dock.title = 'Drag grip to move · Click buttons to toggle · Developed by Saranaeswar S';
+
+  const dragHandle = document.createElement('span');
+  dragHandle.className = 'drag-handle';
+  dragHandle.setAttribute('aria-hidden', 'true');
+  dragHandle.title = 'Drag to reposition controls';
+  dragHandle.innerHTML = `
+    <svg width="10" height="14" viewBox="0 0 10 14" fill="currentColor">
+      <circle cx="2.5" cy="2.5" r="1.2"/><circle cx="7.5" cy="2.5" r="1.2"/>
+      <circle cx="2.5" cy="7" r="1.2"/><circle cx="7.5" cy="7" r="1.2"/>
+      <circle cx="2.5" cy="11.5" r="1.2"/><circle cx="7.5" cy="11.5" r="1.2"/>
+    </svg>
   `;
 
   const btn = document.createElement('button');
   btn.type = 'button';
   btn.className = 'fs-btn';
-  btn.title = 'Click to toggle fullscreen · Drag to move · Developed by Saranaeswar S';
+  btn.title = 'Click to toggle fullscreen · Drag handle to move · Developed by Saranaeswar S';
   btn.setAttribute('aria-label', 'Toggle Gemini Remote Browser Fullscreen');
   btn.innerHTML = `
-    <span class="grip" aria-hidden="true">
-      <svg width="10" height="14" viewBox="0 0 10 14" fill="currentColor">
-        <circle cx="2.5" cy="2.5" r="1.2"/><circle cx="7.5" cy="2.5" r="1.2"/>
-        <circle cx="2.5" cy="7" r="1.2"/><circle cx="7.5" cy="7" r="1.2"/>
-        <circle cx="2.5" cy="11.5" r="1.2"/><circle cx="7.5" cy="11.5" r="1.2"/>
-      </svg>
-    </span>
     <span class="icon" aria-hidden="true">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
       </svg>
     </span>
     <span class="label">FULLSCREEN</span>
   `;
 
+  const cropTabsDockBtn = document.createElement('button');
+  cropTabsDockBtn.type = 'button';
+  cropTabsDockBtn.className = 'crop-btn on';
+  cropTabsDockBtn.title = 'Hide Chrome tabs + URL bar (~8.3% top crop, uniform unstretched scale). Click to toggle ON/OFF.';
+  cropTabsDockBtn.setAttribute('aria-label', 'Crop tabs+URL(Browser)');
+  cropTabsDockBtn.setAttribute('aria-pressed', 'true');
+  cropTabsDockBtn.textContent = 'Crop tabs+URL(Browser): ON';
+
+  dock.appendChild(dragHandle);
+  dock.appendChild(btn);
+  dock.appendChild(cropTabsDockBtn);
+
   shadow.appendChild(shadowStyle);
-  shadow.appendChild(btn);
+  shadow.appendChild(dock);
+
+  // In-fullscreen toolbar injected inside activeContainer so it remains visible inside native :fullscreen
+  const fsToolbar = document.createElement('div');
+  fsToolbar.className = 'brocode-fs-toolbar';
+  fsToolbar.setAttribute('data-brocode-toolbar', 'true');
+
+  const fsCropTabsBtn = document.createElement('button');
+  fsCropTabsBtn.type = 'button';
+  fsCropTabsBtn.className = 'brocode-fs-toolbar-btn is-on';
+  fsCropTabsBtn.title = 'Hide Chrome tabs + URL bar (~8.3% top crop, uniform unstretched scale). Click to toggle ON/OFF.';
+  fsCropTabsBtn.textContent = 'Crop tabs+URL(Browser): ON';
+
+  const fsExitBtn = document.createElement('button');
+  fsExitBtn.type = 'button';
+  fsExitBtn.className = 'brocode-fs-toolbar-btn is-exit';
+  fsExitBtn.title = 'Exit Fullscreen (Esc or Alt+Shift+F)';
+  fsExitBtn.textContent = 'Exit Fullscreen';
+
+  fsToolbar.appendChild(fsCropTabsBtn);
+  fsToolbar.appendChild(fsExitBtn);
+
+  function stopVncPropagation(e) {
+    e.stopPropagation();
+  }
+
+  ['pointerdown', 'pointerup', 'mousedown', 'mouseup'].forEach((evt) => {
+    fsToolbar.addEventListener(evt, stopVncPropagation);
+  });
+
+  fsCropTabsBtn.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    toggleCropTabsUrl();
+  });
+
+  fsExitBtn.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    exitFullscreen();
+  });
+
+  function toggleCropTabsUrl() {
+    settings.cropTabsUrl = !settings.cropTabsUrl;
+    if (chrome && chrome.storage && chrome.storage.sync) {
+      chrome.storage.sync.set({ cropTabsUrl: settings.cropTabsUrl });
+    }
+    syncCropButtonLabels();
+    if (activeContainer) {
+      const layout = applyMetricsToContainer(activeContainer);
+      syncVncShadowStyles(activeContainer, layout);
+    }
+    scheduleUpdate();
+  }
+
+  function syncCropButtonLabels() {
+    const isOn = Boolean(settings.cropTabsUrl);
+    const label = `Crop tabs+URL(Browser): ${isOn ? 'ON' : 'OFF'}`;
+
+    if (cropTabsDockBtn.textContent !== label) {
+      cropTabsDockBtn.textContent = label;
+    }
+    cropTabsDockBtn.classList.toggle('on', isOn);
+    cropTabsDockBtn.setAttribute('aria-pressed', String(isOn));
+
+    if (fsCropTabsBtn.textContent !== label) {
+      fsCropTabsBtn.textContent = label;
+    }
+    fsCropTabsBtn.classList.toggle('is-on', isOn);
+    fsCropTabsBtn.setAttribute('aria-pressed', String(isOn));
+  }
 
   function mountHost() {
     const root = document.body || document.documentElement;
     if (root && !host.isConnected) {
       root.appendChild(host);
+    }
+  }
+
+  function ensureFullscreenToolbar(container) {
+    if (!container || !settings.enabled) {
+      if (fsToolbar.isConnected) fsToolbar.remove();
+      return;
+    }
+    if (fsToolbar.parentElement !== container) {
+      container.appendChild(fsToolbar);
     }
   }
 
@@ -355,6 +495,7 @@
           max-height: none !important;
           overflow: hidden !important;
           display: block !important;
+          transform: none !important;
         }
         canvas, video, img, iframe {
           width: ${layout.widthCss} !important;
@@ -393,12 +534,14 @@
     activeContainer = container;
     if (!container) {
       observeMediaDimensions(null);
+      if (fsToolbar.isConnected) fsToolbar.remove();
       return;
     }
 
     setAttrIfChanged(container, 'data-brocode-fs-target', 'true');
     setAttrIfChanged(container, 'data-brocode-hide-arrows', settings.hideArrows ? 'true' : 'false');
 
+    ensureFullscreenToolbar(container);
     const layout = applyMetricsToContainer(container);
     syncVncShadowStyles(container, layout);
   }
@@ -412,9 +555,9 @@
   }
 
   function clampPosition(left, top) {
-    const rect = btn.getBoundingClientRect();
-    const width = rect.width || 156;
-    const height = rect.height || 40;
+    const rect = dock.getBoundingClientRect();
+    const width = rect.width || 330;
+    const height = rect.height || 42;
     const margin = 8;
     const maxLeft = Math.max(margin, window.innerWidth - width - margin);
     const maxTop = Math.max(margin, window.innerHeight - height - margin);
@@ -425,20 +568,20 @@
   }
 
   function applyButtonPosition() {
-    if (btn.style.display === 'none') return;
+    if (dock.style.display === 'none') return;
 
     if (settings.buttonPos && typeof settings.buttonPos.left === 'number' && typeof settings.buttonPos.top === 'number') {
       const clamped = clampPosition(settings.buttonPos.left, settings.buttonPos.top);
-      btn.style.left = `${clamped.left}px`;
-      btn.style.top = `${clamped.top}px`;
-      btn.style.transform = 'none';
+      dock.style.left = `${clamped.left}px`;
+      dock.style.top = `${clamped.top}px`;
+      dock.style.transform = 'none';
     } else {
-      const rect = btn.getBoundingClientRect();
-      const width = rect.width || 156;
+      const rect = dock.getBoundingClientRect();
+      const width = rect.width || 330;
       const defaultLeft = Math.max(8, (window.innerWidth - width) / 2);
-      btn.style.left = `${defaultLeft}px`;
-      btn.style.top = '12px';
-      btn.style.transform = 'none';
+      dock.style.left = `${defaultLeft}px`;
+      dock.style.top = '12px';
+      dock.style.transform = 'none';
     }
   }
 
@@ -477,6 +620,8 @@
     const activeFullscreen = Boolean(settings.enabled && isFs);
 
     candidates.forEach((el) => {
+      if (el.closest && el.closest('.brocode-fs-toolbar')) return;
+
       const text = (el.textContent || '').trim();
       const aria = (el.getAttribute('aria-label') || '').trim();
       const title = (el.getAttribute('title') || '').trim();
@@ -513,6 +658,7 @@
 
   function updateButtonUI() {
     mountHost();
+    syncCropButtonLabels();
 
     const container = findRemoteBrowserContainer();
     applyTargetAttributes(container);
@@ -525,11 +671,11 @@
     const hideInNativeFs = document.fullscreenElement === container && Boolean(container);
 
     if (!shouldShow || hideInNativeFs) {
-      btn.style.display = 'none';
+      dock.style.display = 'none';
       return;
     }
 
-    btn.style.display = 'inline-flex';
+    dock.style.display = 'inline-flex';
     const labelEl = btn.querySelector('.label');
     if (fsActive) {
       btn.classList.add('active');
@@ -602,25 +748,36 @@
     }
   }
 
-  // Pointer-based dragging with click vs drag discrimination
-  btn.addEventListener('pointerdown', (e) => {
+  cropTabsDockBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    toggleCropTabsUrl();
+  });
+
+  // Pointer-based dragging on dock (grip or fullscreen button drag) with click vs drag discrimination
+  let dragSourceAction = null;
+
+  function startDockDrag(e, action) {
     if (e.button !== 0) return;
     isDragging = true;
     dragMoved = false;
+    dragSourceAction = action;
     dragStartX = e.clientX;
     dragStartY = e.clientY;
-    const rect = btn.getBoundingClientRect();
-    btnStartLeft = rect.left;
-    btnStartTop = rect.top;
-    btn.classList.add('dragging');
+    const rect = dock.getBoundingClientRect();
+    dockStartLeft = rect.left;
+    dockStartTop = rect.top;
+    dock.classList.add('dragging');
     try {
-      btn.setPointerCapture(e.pointerId);
+      dock.setPointerCapture(e.pointerId);
     } catch {
       // Ignore if pointer capture is unavailable
     }
-  });
+  }
 
-  btn.addEventListener('pointermove', (e) => {
+  dragHandle.addEventListener('pointerdown', (e) => startDockDrag(e, null));
+  btn.addEventListener('pointerdown', (e) => startDockDrag(e, 'fullscreen'));
+
+  dock.addEventListener('pointermove', (e) => {
     if (!isDragging) return;
     const dx = e.clientX - dragStartX;
     const dy = e.clientY - dragStartY;
@@ -629,35 +786,39 @@
     }
     if (!dragMoved) return;
 
-    const next = clampPosition(btnStartLeft + dx, btnStartTop + dy);
-    btn.style.left = `${next.left}px`;
-    btn.style.top = `${next.top}px`;
+    const next = clampPosition(dockStartLeft + dx, dockStartTop + dy);
+    dock.style.left = `${next.left}px`;
+    dock.style.top = `${next.top}px`;
+    dock.style.transform = 'none';
   });
 
   function finishDrag(e) {
     if (!isDragging) return;
     isDragging = false;
-    btn.classList.remove('dragging');
+    dock.classList.remove('dragging');
     try {
-      if (btn.hasPointerCapture(e.pointerId)) {
-        btn.releasePointerCapture(e.pointerId);
+      if (dock.hasPointerCapture(e.pointerId)) {
+        dock.releasePointerCapture(e.pointerId);
       }
     } catch {
       // Ignore
     }
 
     if (dragMoved) {
-      const rect = btn.getBoundingClientRect();
+      const rect = dock.getBoundingClientRect();
       const clamped = clampPosition(rect.left, rect.top);
       settings.buttonPos = { left: Math.round(clamped.left), top: Math.round(clamped.top) };
-      chrome.storage.sync.set({ buttonPos: settings.buttonPos });
-    } else {
+      if (chrome && chrome.storage && chrome.storage.sync) {
+        chrome.storage.sync.set({ buttonPos: settings.buttonPos });
+      }
+    } else if (dragSourceAction === 'fullscreen') {
       toggleFullscreen();
     }
+    dragSourceAction = null;
   }
 
-  btn.addEventListener('pointerup', finishDrag);
-  btn.addEventListener('pointercancel', finishDrag);
+  dock.addEventListener('pointerup', finishDrag);
+  dock.addEventListener('pointercancel', finishDrag);
 
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && activeContainer && activeContainer.classList.contains('brocode-pseudo-fullscreen')) {
@@ -686,14 +847,23 @@
       const layout = applyMetricsToContainer(activeContainer);
       syncVncShadowStyles(activeContainer, layout);
     }
-    if (btn.style.display !== 'none') {
+    if (dock.style.display !== 'none') {
       applyButtonPosition();
     }
   });
 
   // Replace setInterval with MutationObserver + ResizeObserver for zero-polling detection
-  const observer = new MutationObserver(() => {
-    scheduleUpdate();
+  const observer = new MutationObserver((mutations) => {
+    const hasRelevantMutation = mutations.some((m) => {
+      const target = m.target;
+      if (target instanceof Element && (target.closest('.brocode-fs-toolbar') || target.id === 'brocode-gemini-fs-host')) {
+        return false;
+      }
+      return true;
+    });
+    if (hasRelevantMutation) {
+      scheduleUpdate();
+    }
   });
 
   observer.observe(document.documentElement, {
@@ -703,48 +873,54 @@
     attributeFilter: ['class', 'style', 'hidden', 'aria-hidden', 'width', 'height', 'src']
   });
 
-  // Load initial settings & subscribe to live changes from popup
-  chrome.storage.sync.get(DEFAULT_SETTINGS, (items) => {
-    settings = {
-      enabled: typeof items.enabled === 'boolean' ? items.enabled : true,
-      aspectMode: items.aspectMode === 'contain' ? 'contain' : 'stretch',
-      cropTabsUrl: typeof items.cropTabsUrl === 'boolean' ? items.cropTabsUrl : true,
-      cropUrlBar: typeof items.cropUrlBar === 'boolean' ? items.cropUrlBar : true,
-      hideTakeControl: typeof items.hideTakeControl === 'boolean' ? items.hideTakeControl : true,
-      hideArrows: typeof items.hideArrows === 'boolean' ? items.hideArrows : true,
-      buttonPos: items.buttonPos ?? null
-    };
-    scheduleUpdate();
-  });
-
-  chrome.storage.onChanged.addListener((changes, areaName) => {
-    if (areaName !== 'sync') return;
-    if (changes.enabled) {
-      settings.enabled = Boolean(changes.enabled.newValue);
-      if (!settings.enabled && isCurrentlyFullscreen()) {
-        exitFullscreen();
+  // Load initial settings & subscribe to live changes from popup or page
+  if (chrome && chrome.storage && chrome.storage.sync) {
+    chrome.storage.sync.get(DEFAULT_SETTINGS, (items) => {
+      if (chrome.runtime && chrome.runtime.lastError) {
+        scheduleUpdate();
+        return;
       }
-    }
-    if (changes.aspectMode) {
-      settings.aspectMode = changes.aspectMode.newValue === 'contain' ? 'contain' : 'stretch';
-    }
-    if (changes.cropTabsUrl) {
-      settings.cropTabsUrl = Boolean(changes.cropTabsUrl.newValue);
-    }
-    if (changes.cropUrlBar) {
-      settings.cropUrlBar = Boolean(changes.cropUrlBar.newValue);
-    }
-    if (changes.hideTakeControl) {
-      settings.hideTakeControl = Boolean(changes.hideTakeControl.newValue);
-    }
-    if (changes.hideArrows) {
-      settings.hideArrows = Boolean(changes.hideArrows.newValue);
-    }
-    if (changes.buttonPos) {
-      settings.buttonPos = changes.buttonPos.newValue ?? null;
-    }
-    scheduleUpdate();
-  });
+      settings = {
+        enabled: typeof items.enabled === 'boolean' ? items.enabled : true,
+        aspectMode: items.aspectMode === 'contain' ? 'contain' : 'stretch',
+        cropTabsUrl: typeof items.cropTabsUrl === 'boolean' ? items.cropTabsUrl : true,
+        cropUrlBar: typeof items.cropUrlBar === 'boolean' ? items.cropUrlBar : true,
+        hideTakeControl: typeof items.hideTakeControl === 'boolean' ? items.hideTakeControl : true,
+        hideArrows: typeof items.hideArrows === 'boolean' ? items.hideArrows : true,
+        buttonPos: items.buttonPos ?? null
+      };
+      scheduleUpdate();
+    });
+
+    chrome.storage.onChanged.addListener((changes, areaName) => {
+      if (areaName !== 'sync') return;
+      if (changes.enabled) {
+        settings.enabled = Boolean(changes.enabled.newValue);
+        if (!settings.enabled && isCurrentlyFullscreen()) {
+          exitFullscreen();
+        }
+      }
+      if (changes.aspectMode) {
+        settings.aspectMode = changes.aspectMode.newValue === 'contain' ? 'contain' : 'stretch';
+      }
+      if (changes.cropTabsUrl) {
+        settings.cropTabsUrl = Boolean(changes.cropTabsUrl.newValue);
+      }
+      if (changes.cropUrlBar) {
+        settings.cropUrlBar = Boolean(changes.cropUrlBar.newValue);
+      }
+      if (changes.hideTakeControl) {
+        settings.hideTakeControl = Boolean(changes.hideTakeControl.newValue);
+      }
+      if (changes.hideArrows) {
+        settings.hideArrows = Boolean(changes.hideArrows.newValue);
+      }
+      if (changes.buttonPos) {
+        settings.buttonPos = changes.buttonPos.newValue ?? null;
+      }
+      scheduleUpdate();
+    });
+  }
 
   chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     if (!message || !message.type) return;
@@ -758,10 +934,15 @@
 
     if (message.type === 'RESET_POSITION') {
       settings.buttonPos = null;
-      chrome.storage.sync.set({ buttonPos: null }, () => {
+      if (chrome && chrome.storage && chrome.storage.sync) {
+        chrome.storage.sync.set({ buttonPos: null }, () => {
+          scheduleUpdate();
+          sendResponse({ ok: true });
+        });
+      } else {
         scheduleUpdate();
         sendResponse({ ok: true });
-      });
+      }
       return true;
     }
 

@@ -78,7 +78,7 @@ const UPGRADES = [
   {
     feature: 'Crop tabs+URL(Browser)',
     before: 'Chrome tab strip + search bar take space or get stretched vertically when cropped',
-    after: 'Auto-enabled 8.3% top crop hides tabs + address bar while scaling width and height uniformly so text stays unstretched'
+    after: 'Auto-enabled 8.3% top crop toggleable from the Gemini floating bar, inside fullscreen, and in the popup with uniform unstretched scaling'
   }
 ];
 

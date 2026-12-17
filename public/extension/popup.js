@@ -38,14 +38,23 @@ function renderOnOffGroup(settingKey, isOn) {
   });
 }
 
+function applySettingsToUI(items) {
+  toggleEnabled.checked = typeof items.enabled === 'boolean' ? items.enabled : true;
+  renderAspectMode(items.aspectMode === 'contain' ? 'contain' : 'stretch');
+  renderOnOffGroup('cropTabsUrl', typeof items.cropTabsUrl === 'boolean' ? items.cropTabsUrl : true);
+  renderOnOffGroup('cropUrlBar', typeof items.cropUrlBar === 'boolean' ? items.cropUrlBar : true);
+  renderOnOffGroup('hideTakeControl', typeof items.hideTakeControl === 'boolean' ? items.hideTakeControl : true);
+  renderOnOffGroup('hideArrows', typeof items.hideArrows === 'boolean' ? items.hideArrows : true);
+}
+
 function loadSettings() {
+  // Render defaults immediately so every ON/OFF state is visible without waiting
+  applySettingsToUI(DEFAULT_SETTINGS);
+
+  if (!chrome.storage || !chrome.storage.sync) return;
   chrome.storage.sync.get(DEFAULT_SETTINGS, (items) => {
-    toggleEnabled.checked = typeof items.enabled === 'boolean' ? items.enabled : true;
-    renderAspectMode(items.aspectMode === 'contain' ? 'contain' : 'stretch');
-    renderOnOffGroup('cropTabsUrl', typeof items.cropTabsUrl === 'boolean' ? items.cropTabsUrl : true);
-    renderOnOffGroup('cropUrlBar', typeof items.cropUrlBar === 'boolean' ? items.cropUrlBar : true);
-    renderOnOffGroup('hideTakeControl', typeof items.hideTakeControl === 'boolean' ? items.hideTakeControl : true);
-    renderOnOffGroup('hideArrows', typeof items.hideArrows === 'boolean' ? items.hideArrows : true);
+    if (chrome.runtime && chrome.runtime.lastError) return;
+    applySettingsToUI(items || DEFAULT_SETTINGS);
   });
 }
 
@@ -148,6 +157,22 @@ copyShortcutsBtn.addEventListener('click', async () => {
     copyShortcutsBtn.textContent = 'chrome://extensions/shortcuts';
   }
 });
+
+if (chrome.storage && chrome.storage.onChanged) {
+  chrome.storage.onChanged.addListener((changes, areaName) => {
+    if (areaName !== 'sync') return;
+    if (changes.enabled) toggleEnabled.checked = Boolean(changes.enabled.newValue);
+    if (changes.aspectMode) {
+      renderAspectMode(changes.aspectMode.newValue === 'contain' ? 'contain' : 'stretch');
+    }
+    if (changes.cropTabsUrl) renderOnOffGroup('cropTabsUrl', Boolean(changes.cropTabsUrl.newValue));
+    if (changes.cropUrlBar) renderOnOffGroup('cropUrlBar', Boolean(changes.cropUrlBar.newValue));
+    if (changes.hideTakeControl) {
+      renderOnOffGroup('hideTakeControl', Boolean(changes.hideTakeControl.newValue));
+    }
+    if (changes.hideArrows) renderOnOffGroup('hideArrows', Boolean(changes.hideArrows.newValue));
+  });
+}
 
 loadSettings();
 loadShortcut();
