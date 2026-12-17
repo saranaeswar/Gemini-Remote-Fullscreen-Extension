@@ -1,4 +1,4 @@
-export type AspectMode = 'stretch' | 'contain';
+export type ScaleMode = 'cover' | 'fit';
 
 export interface ButtonPosition {
   left: number;
@@ -17,25 +17,25 @@ export const EXTENSION_FILE_MANIFEST: Omit<ExtensionFileEntry, 'content'>[] = [
   {
     path: 'manifest.json',
     label: 'manifest.json',
-    role: 'Manifest V3 config, icons, storage permission, and Alt+Shift+F command',
+    role: 'Extension config, icons, storage permission, and Alt+Shift+F command',
     language: 'json'
   },
   {
     path: 'content.js',
     label: 'content.js',
-    role: 'MutationObserver detection, Shadow DOM button, dragging, and fallback selectors',
+    role: 'Dynamic aspect-ratio Cover/Fit scaling, Shadow DOM button, 6-toggle fullscreen bar, and chrome.storage.local persistence',
     language: 'javascript'
   },
   {
     path: 'content.css',
     label: 'content.css',
-    role: 'Fullscreen and CSS fallback scaling rules for stretch and aspect-ratio modes',
+    role: 'Fullscreen container reset, dynamic CSS variable layout, and .fs-bar styling',
     language: 'css'
   },
   {
     path: 'background.js',
     label: 'background.js',
-    role: 'Default chrome.storage setup and keyboard command message dispatcher',
+    role: 'Default chrome.storage.local setup and keyboard command message dispatcher',
     language: 'javascript'
   },
   {
@@ -53,7 +53,7 @@ export const EXTENSION_FILE_MANIFEST: Omit<ExtensionFileEntry, 'content'>[] = [
   {
     path: 'popup.js',
     label: 'popup.js',
-    role: 'Popup state sync with chrome.storage.sync and active Gemini tab messaging',
+    role: 'Popup state sync with chrome.storage.local and active Gemini tab messaging',
     language: 'javascript'
   }
 ];

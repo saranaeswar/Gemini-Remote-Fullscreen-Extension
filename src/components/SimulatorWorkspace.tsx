@@ -1,20 +1,18 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { GripVertical, Maximize2, Minimize2, Monitor, RotateCcw } from 'lucide-react';
-import type { AspectMode, ButtonPosition } from '../types/extension';
+import type { ButtonPosition, ScaleMode } from '../types/extension';
 
-const STORAGE_KEY = 'brocode_gemini_fs_sim_v4';
+const STORAGE_KEY = 'brocode_gemini_fs_sim_v5';
 const CROP_SMALL = 0.062;
-const CROP_LARGE = 0.083;
-
-type FsBarMode = 'fill' | 'mid' | 'fit';
-type FsCropAmount = 0 | 0.062 | 0.083;
+const CROP_TABS_URL = 0.083;
 
 interface SimState {
   enabled: boolean;
-  aspectMode: AspectMode;
-  cropTopBar: boolean;
-  cropUrlBar: boolean;
+  scaleMode: ScaleMode;
+  showFsBar: boolean;
+  cropSmall: boolean;
+  cropTabsUrl: boolean;
   hideTakeControl: boolean;
   hideArrows: boolean;
   buttonPos: ButtonPosition | null;
@@ -22,9 +20,10 @@ interface SimState {
 
 const DEFAULT_SIM_STATE: SimState = {
   enabled: true,
-  aspectMode: 'stretch',
-  cropTopBar: true,
-  cropUrlBar: true,
+  scaleMode: 'cover',
+  showFsBar: true,
+  cropSmall: true,
+  cropTabsUrl: false,
   hideTakeControl: true,
   hideArrows: true,
   buttonPos: null
@@ -38,9 +37,10 @@ export const SimulatorWorkspace: React.FC = () => {
         const parsed = JSON.parse(saved) as Partial<SimState>;
         return {
           enabled: typeof parsed.enabled === 'boolean' ? parsed.enabled : true,
-          aspectMode: parsed.aspectMode === 'contain' ? 'contain' : 'stretch',
-          cropTopBar: typeof parsed.cropTopBar === 'boolean' ? parsed.cropTopBar : true,
-          cropUrlBar: typeof parsed.cropUrlBar === 'boolean' ? parsed.cropUrlBar : true,
+          scaleMode: parsed.scaleMode === 'fit' ? 'fit' : 'cover',
+          showFsBar: typeof parsed.showFsBar === 'boolean' ? parsed.showFsBar : true,
+          cropSmall: typeof parsed.cropSmall === 'boolean' ? parsed.cropSmall : true,
+          cropTabsUrl: typeof parsed.cropTabsUrl === 'boolean' ? parsed.cropTabsUrl : false,
           hideTakeControl:
             typeof parsed.hideTakeControl === 'boolean' ? parsed.hideTakeControl : true,
           hideArrows: typeof parsed.hideArrows === 'boolean' ? parsed.hideArrows : true,
@@ -57,13 +57,6 @@ export const SimulatorWorkspace: React.FC = () => {
     }
     return DEFAULT_SIM_STATE;
   });
-
-  const [fsBarMode, setFsBarMode] = useState<FsBarMode>(() =>
-    simState.aspectMode === 'contain' ? 'fit' : 'fill'
-  );
-  const [fsCropAmount, setFsCropAmount] = useState<FsCropAmount>(() =>
-    simState.cropUrlBar ? CROP_SMALL : 0
-  );
 
   const [remoteActive, setRemoteActive] = useState(true);
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -199,15 +192,9 @@ export const SimulatorWorkspace: React.FC = () => {
     }
   };
 
-  const effectiveMode: FsBarMode = simState.cropTopBar
-    ? fsBarMode
-    : simState.aspectMode === 'contain'
-      ? 'fit'
-      : 'fill';
-
-  const effectiveCrop: FsCropAmount = simState.cropTopBar
-    ? fsCropAmount
-    : simState.cropUrlBar
+  const effectiveCrop = simState.cropTabsUrl
+    ? CROP_TABS_URL
+    : simState.cropSmall
       ? CROP_SMALL
       : 0;
 
@@ -219,16 +206,40 @@ export const SimulatorWorkspace: React.FC = () => {
       }
     : {
         left: '50%',
-        top: isFullscreen && simState.cropTopBar ? '48px' : '12px',
+        top: isFullscreen && simState.showFsBar ? '54px' : '12px',
         transform: 'translateX(-50%)'
       };
 
   const frameClass =
-    effectiveMode === 'fill'
+    simState.scaleMode === 'cover'
       ? 'w-full h-full bg-gradient-to-br from-slate-800 via-slate-900 to-slate-950 flex flex-col justify-between transition-all duration-200 overflow-hidden'
-      : effectiveMode === 'mid'
-        ? 'w-[85%] h-full bg-gradient-to-br from-slate-800 via-slate-900 to-slate-950 border-x border-slate-800 flex flex-col justify-between transition-all duration-200 overflow-hidden'
-        : 'h-full aspect-[4/3] max-w-full bg-gradient-to-br from-slate-800 via-slate-900 to-slate-950 border-x border-slate-800 flex flex-col justify-between transition-all duration-200 overflow-hidden';
+      : 'h-full aspect-[16/10] max-w-full bg-gradient-to-br from-slate-800 via-slate-900 to-slate-950 border-x border-slate-800 flex flex-col justify-between transition-all duration-200 overflow-hidden';
+
+  const fsBarToggles: Array<{
+    key: 'cover' | 'fit' | 'cropSmall' | 'cropTabsUrl' | 'hideTakeControl' | 'hideArrows';
+    label: string;
+    isOn: boolean;
+  }> = [
+    { key: 'cover', label: 'Cover', isOn: simState.scaleMode === 'cover' },
+    { key: 'fit', label: 'Fit', isOn: simState.scaleMode === 'fit' },
+    { key: 'cropSmall', label: 'Crop small bar', isOn: simState.cropSmall },
+    { key: 'cropTabsUrl', label: 'Crop tabs + URL', isOn: simState.cropTabsUrl },
+    { key: 'hideTakeControl', label: 'Hide "Take control"', isOn: simState.hideTakeControl },
+    { key: 'hideArrows', label: 'Hide < > arrows', isOn: simState.hideArrows }
+  ];
+
+  const handleFsBarClick = (
+    key: 'cover' | 'fit' | 'cropSmall' | 'cropTabsUrl' | 'hideTakeControl' | 'hideArrows'
+  ) => {
+    setSimState((prev) => {
+      if (key === 'cover') return { ...prev, scaleMode: 'cover' };
+      if (key === 'fit') return { ...prev, scaleMode: 'fit' };
+      if (key === 'cropSmall') return { ...prev, cropSmall: !prev.cropSmall };
+      if (key === 'cropTabsUrl') return { ...prev, cropTabsUrl: !prev.cropTabsUrl };
+      if (key === 'hideTakeControl') return { ...prev, hideTakeControl: !prev.hideTakeControl };
+      return { ...prev, hideArrows: !prev.hideArrows };
+    });
+  };
 
   return (
     <section id="simulator" className="py-12 border-t border-slate-800/80">
@@ -238,7 +249,7 @@ export const SimulatorWorkspace: React.FC = () => {
             01. Interactive Extension Simulator
           </h2>
           <p className="mt-1.5 text-sm text-slate-400 max-w-2xl">
-            Test the toolbar popup, drag the floating button anywhere inside the Gemini viewport, switch the in-fullscreen toolbar controls, or press <kbd className="px-1.5 py-0.5 text-xs bg-slate-800 border border-slate-700 rounded text-slate-200">Alt+Shift+F</kbd>.
+            Test uniform aspect-ratio Cover vs Fit scaling, toggle all six independent controls inside the fullscreen bar, drag the green FULLSCREEN button, or press <kbd className="px-1.5 py-0.5 text-xs bg-slate-800 border border-slate-700 rounded text-slate-200">Alt+Shift+F</kbd>.
           </p>
         </div>
 
@@ -274,7 +285,7 @@ export const SimulatorWorkspace: React.FC = () => {
 
             <div
               ref={viewportRef}
-              className="relative w-full h-[520px] bg-black overflow-hidden select-none"
+              className="relative w-full h-[540px] bg-black overflow-hidden select-none"
             >
               {!isFullscreen && (
                 <div className="absolute inset-0 bg-[#131314] flex flex-col items-center justify-center p-6">
@@ -329,7 +340,7 @@ export const SimulatorWorkspace: React.FC = () => {
                         Remote browser container is not in the page DOM
                       </p>
                       <p className="text-xs text-slate-500 mt-1">
-                        MutationObserver automatically hides the floating button until Gemini opens a remote browser session.
+                        MutationObserver automatically hides the green FULLSCREEN button until Gemini opens a remote browser session.
                       </p>
                     </div>
                   )}
@@ -338,49 +349,27 @@ export const SimulatorWorkspace: React.FC = () => {
 
               {isFullscreen && remoteActive && (
                 <div className="absolute inset-0 bg-black flex items-center justify-center overflow-hidden">
-                  {/* In-fullscreen .fs-bar toggled by "Crop Top URL & Title Bar" */}
-                  {simState.cropTopBar && (
+                  {/* In-fullscreen 6-toggle .fs-bar */}
+                  {simState.showFsBar && (
                     <div
-                      className="absolute top-2 left-1/2 -translate-x-1/2 z-40 flex items-center gap-1.5 opacity-45 hover:opacity-100 transition-opacity duration-200"
+                      className="absolute top-2 left-1/2 -translate-x-1/2 z-40 flex flex-wrap justify-center items-center gap-1.5 max-w-[calc(100%-24px)] opacity-35 hover:opacity-100 transition-opacity duration-200"
                       role="toolbar"
-                      aria-label="In-fullscreen display and crop bar"
+                      aria-label="In-fullscreen 6-toggle control bar"
                     >
-                      {(
-                        [
-                          ['fill', 'Fill'],
-                          ['mid', 'Balanced'],
-                          ['fit', 'Fit'],
-                          ['crop1', 'Crop bar'],
-                          ['crop2', 'Crop tabs+URL']
-                        ] as const
-                      ).map(([key, label]) => {
-                        const isActive =
-                          key === effectiveMode ||
-                          (key === 'crop1' && effectiveCrop === CROP_SMALL) ||
-                          (key === 'crop2' && effectiveCrop === CROP_LARGE);
-                        return (
-                          <button
-                            key={key}
-                            type="button"
-                            onClick={() => {
-                              if (key === 'crop1') {
-                                setFsCropAmount((c) => (c === CROP_SMALL ? 0 : CROP_SMALL));
-                              } else if (key === 'crop2') {
-                                setFsCropAmount((c) => (c === CROP_LARGE ? 0 : CROP_LARGE));
-                              } else {
-                                setFsBarMode(key);
-                              }
-                            }}
-                            className={`px-2.5 py-1 text-[11px] font-medium rounded-md border whitespace-nowrap cursor-pointer transition-colors ${
-                              isActive
-                                ? 'bg-[#0a0] border-[#0a0] text-white'
-                                : 'bg-[#222] border-[#555] text-white hover:bg-[#333]'
-                            }`}
-                          >
-                            {label}
-                          </button>
-                        );
-                      })}
+                      {fsBarToggles.map((item) => (
+                        <button
+                          key={item.key}
+                          type="button"
+                          onClick={() => handleFsBarClick(item.key)}
+                          className={`px-2.5 py-1 text-[11px] font-semibold rounded-md border whitespace-nowrap cursor-pointer transition-colors ${
+                            item.isOn
+                              ? 'bg-[#0a0] border-[#0a0] text-white'
+                              : 'bg-zinc-900/90 border-zinc-600 text-zinc-200 hover:bg-zinc-800'
+                          }`}
+                        >
+                          {item.label}: {item.isOn ? 'ON' : 'OFF'}
+                        </button>
+                      ))}
                     </div>
                   )}
 
@@ -414,28 +403,26 @@ export const SimulatorWorkspace: React.FC = () => {
                         <span>No top crop</span>
                       </div>
                     )}
-                    {effectiveCrop !== CROP_LARGE && (
+                    {effectiveCrop !== CROP_TABS_URL && (
                       <div className="px-4 py-1.5 bg-slate-900 border-b border-slate-800 flex items-center justify-between text-[11px] font-mono text-slate-400">
                         <span>https://remote-session.internal/workspace</span>
                         <span className="text-slate-500">
-                          {effectiveCrop === CROP_SMALL ? 'Title cropped (6.2%) · URL visible' : 'Full top bar visible'}
+                          {effectiveCrop === CROP_SMALL ? 'Title cropped (6.2%)' : 'Full top bar visible'}
                         </span>
                       </div>
                     )}
 
                     <div className="p-6 flex flex-col justify-between flex-1">
-                      <div className="flex items-center justify-between gap-4 border-b border-slate-700/60 pb-3 pt-4">
+                      <div className="flex items-center justify-between gap-4 border-b border-slate-700/60 pb-3 pt-6">
                         <div className="flex items-center gap-3">
                           <div className="h-3 w-36 rounded bg-slate-700" />
                           <div className="h-3 w-20 rounded bg-slate-800" />
                         </div>
                         <span className="text-xs font-mono text-emerald-400 tabular-nums">
-                          {effectiveMode === 'fill'
-                            ? '100vw · fill'
-                            : effectiveMode === 'mid'
-                              ? '85vw · balanced'
-                              : '100vw · contain'}
-                          {effectiveCrop === CROP_LARGE
+                          {simState.scaleMode === 'cover'
+                            ? 'Cover (uniform · no bars)'
+                            : 'Fit (uniform · bars allowed)'}
+                          {effectiveCrop === CROP_TABS_URL
                             ? ' · crop 8.3% (tabs+URL)'
                             : effectiveCrop === CROP_SMALL
                               ? ' · crop 6.2% (bar)'
@@ -445,18 +432,16 @@ export const SimulatorWorkspace: React.FC = () => {
 
                       <div className="space-y-3 my-auto max-w-xl">
                         <div className="text-base font-display font-semibold text-slate-100">
-                          {effectiveMode === 'fill'
-                            ? 'Fullscreen Fill Mode Active — Edge-to-Edge'
-                            : effectiveMode === 'mid'
-                              ? 'Fullscreen Balanced Mode Active — 85vw Centered'
-                              : 'Fullscreen Fit Mode Active — Aspect Ratio Preserved'}
+                          {simState.scaleMode === 'cover'
+                            ? 'Cover Mode Active — Uniform Scale, Zero Distortion, Zero Bars'
+                            : 'Fit Mode Active — Uniform Scale, Full Frame Preserved'}
                         </div>
                         <p className="text-xs text-slate-400 leading-relaxed">
-                          {effectiveCrop === CROP_LARGE
-                            ? 'Top 8.3% cropped — both the Chrome tab strip and address bar are hidden off-screen.'
+                          {effectiveCrop === CROP_TABS_URL
+                            ? 'Uniformly scaled and shifted upward by 8.3% — both tab strip and URL bar are cropped with exact 1:1 proportions.'
                             : effectiveCrop === CROP_SMALL
-                              ? 'Top 6.2% cropped — Chromium title + address bar area is hidden cleanly.'
-                              : 'Top crop is off — full remote frame height is displayed.'}
+                              ? 'Uniformly scaled and shifted upward by 6.2% — Chromium title + URL bar cropped with zero vertical squeezing.'
+                              : 'Top crop disabled — entire remote viewport height shown uniformly.'}
                         </p>
                         <div className="grid grid-cols-3 gap-3 pt-2">
                           <div className="h-14 rounded-lg bg-slate-800/80 border border-slate-700/60" />
@@ -484,19 +469,19 @@ export const SimulatorWorkspace: React.FC = () => {
                   onPointerCancel={handlePointerUp}
                   style={buttonStyle}
                   title="Drag to move · Click to toggle fullscreen"
-                  className={`absolute z-30 inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold border shadow-lg touch-none select-none transition-colors ${
+                  className={`absolute z-30 inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-bold border shadow-lg touch-none select-none transition-colors ${
                     isDragging
-                      ? 'cursor-grabbing opacity-90 bg-slate-800 border-emerald-400 text-white'
+                      ? 'cursor-grabbing opacity-90 bg-green-600 border-green-400 text-white'
                       : isFullscreen
                         ? 'cursor-grab bg-emerald-900 border-emerald-400 text-white hover:bg-emerald-800'
-                        : 'cursor-grab bg-slate-900 border-emerald-500/60 text-white hover:bg-slate-800 hover:border-emerald-400'
+                        : 'cursor-grab bg-[#0a0] border-green-500 text-white hover:bg-green-600'
                   }`}
                 >
-                  <GripVertical className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                  <GripVertical className="w-3.5 h-3.5 text-white/80 shrink-0" />
                   {isFullscreen ? (
-                    <Minimize2 className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
+                    <Minimize2 className="w-3.5 h-3.5 text-white shrink-0" />
                   ) : (
-                    <Maximize2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                    <Maximize2 className="w-3.5 h-3.5 text-white shrink-0" />
                   )}
                   <span className="whitespace-nowrap">
                     {isFullscreen ? 'EXIT FULLSCREEN' : 'FULLSCREEN'}
@@ -567,173 +552,89 @@ export const SimulatorWorkspace: React.FC = () => {
                 <div className="grid grid-cols-2 gap-1 mt-1.5 p-1 rounded-lg bg-slate-900 border border-slate-700/70">
                   <button
                     type="button"
-                    onClick={() => {
-                      setSimState((prev) => ({ ...prev, aspectMode: 'stretch' }));
-                      setFsBarMode('fill');
-                    }}
+                    onClick={() =>
+                      setSimState((prev) => ({ ...prev, scaleMode: 'cover' }))
+                    }
                     className={`px-2 py-1.5 text-[11px] font-semibold rounded-md transition-colors whitespace-nowrap cursor-pointer ${
-                      simState.aspectMode === 'stretch'
+                      simState.scaleMode === 'cover'
                         ? 'bg-emerald-500 text-emerald-950'
                         : 'text-slate-400 hover:text-slate-200'
                     }`}
                   >
-                    Stretch (No Bars)
+                    Cover (No Bars)
                   </button>
                   <button
                     type="button"
-                    onClick={() => {
-                      setSimState((prev) => ({ ...prev, aspectMode: 'contain' }));
-                      setFsBarMode('fit');
-                    }}
+                    onClick={() =>
+                      setSimState((prev) => ({ ...prev, scaleMode: 'fit' }))
+                    }
                     className={`px-2 py-1.5 text-[11px] font-semibold rounded-md transition-colors whitespace-nowrap cursor-pointer ${
-                      simState.aspectMode === 'contain'
+                      simState.scaleMode === 'fit'
                         ? 'bg-emerald-500 text-emerald-950'
                         : 'text-slate-400 hover:text-slate-200'
                     }`}
                   >
-                    Keep Aspect Ratio
+                    Fit (Bars Allowed)
                   </button>
                 </div>
               </div>
 
-              {/* Fullscreen Cleanup ON/OFF Buttons (All ON by default) */}
+              {/* Fullscreen Cleanup ON/OFF Buttons */}
               <div className="p-2.5 rounded-lg bg-slate-800/80 border border-slate-700/70 space-y-2">
                 <div>
                   <div className="text-xs font-semibold text-slate-100">Fullscreen Cleanup</div>
                   <div className="text-[10.5px] text-slate-400">
-                    All enabled automatically; turn off anytime
+                    Independent toggles saved across reloads
                   </div>
                 </div>
 
-                <div className="pt-1.5 border-t border-slate-700/70 flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-medium text-slate-200">
-                    Crop Top URL &amp; Title Bar
-                  </span>
-                  <div className="inline-flex items-center gap-0.5 p-0.5 rounded-md bg-slate-900 border border-slate-700 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => setSimState((prev) => ({ ...prev, cropTopBar: true }))}
-                      className={`px-2 py-1 text-[10.5px] font-bold rounded transition-colors cursor-pointer ${
-                        simState.cropTopBar
-                          ? 'bg-emerald-500 text-emerald-950'
-                          : 'text-slate-400 hover:text-slate-200'
-                      }`}
+                {[
+                  { key: 'showFsBar' as const, label: 'Crop Top URL & Title Bar' },
+                  { key: 'cropSmall' as const, label: 'Crop FullScreen URL Inside FullScreen (6.2%)' },
+                  { key: 'cropTabsUrl' as const, label: 'Crop Tabs + URL (8.3%)' },
+                  { key: 'hideTakeControl' as const, label: 'Hide "Take control" Icon' },
+                  { key: 'hideArrows' as const, label: 'Hide < > Navigation Arrows' }
+                ].map((row) => {
+                  const isOn = simState[row.key];
+                  return (
+                    <div
+                      key={row.key}
+                      className="pt-1.5 border-t border-slate-700/70 flex items-center justify-between gap-2"
                     >
-                      ON
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSimState((prev) => ({ ...prev, cropTopBar: false }));
-                        setFsBarMode(simState.aspectMode === 'contain' ? 'fit' : 'fill');
-                        setFsCropAmount(simState.cropUrlBar ? CROP_SMALL : 0);
-                      }}
-                      className={`px-2 py-1 text-[10.5px] font-bold rounded transition-colors cursor-pointer ${
-                        !simState.cropTopBar
-                          ? 'bg-slate-600 text-white'
-                          : 'text-slate-400 hover:text-slate-200'
-                      }`}
-                    >
-                      OFF
-                    </button>
-                  </div>
-                </div>
-
-                <div className="pt-1.5 border-t border-slate-700/70 flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-medium text-slate-200">
-                    Crop FullScreen URL Inside FullScreen
-                  </span>
-                  <div className="inline-flex items-center gap-0.5 p-0.5 rounded-md bg-slate-900 border border-slate-700 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSimState((prev) => ({ ...prev, cropUrlBar: true }));
-                        setFsCropAmount((c) => (c === CROP_LARGE ? CROP_LARGE : CROP_SMALL));
-                      }}
-                      className={`px-2 py-1 text-[10.5px] font-bold rounded transition-colors cursor-pointer ${
-                        simState.cropUrlBar
-                          ? 'bg-emerald-500 text-emerald-950'
-                          : 'text-slate-400 hover:text-slate-200'
-                      }`}
-                    >
-                      ON
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSimState((prev) => ({ ...prev, cropUrlBar: false }));
-                        setFsCropAmount(0);
-                      }}
-                      className={`px-2 py-1 text-[10.5px] font-bold rounded transition-colors cursor-pointer ${
-                        !simState.cropUrlBar
-                          ? 'bg-slate-600 text-white'
-                          : 'text-slate-400 hover:text-slate-200'
-                      }`}
-                    >
-                      OFF
-                    </button>
-                  </div>
-                </div>
-
-                <div className="pt-1.5 border-t border-slate-700/70 flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-medium text-slate-200">
-                    Hide &ldquo;Take control&rdquo; Icon
-                  </span>
-                  <div className="inline-flex items-center gap-0.5 p-0.5 rounded-md bg-slate-900 border border-slate-700 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => setSimState((prev) => ({ ...prev, hideTakeControl: true }))}
-                      className={`px-2 py-1 text-[10.5px] font-bold rounded transition-colors cursor-pointer ${
-                        simState.hideTakeControl
-                          ? 'bg-emerald-500 text-emerald-950'
-                          : 'text-slate-400 hover:text-slate-200'
-                      }`}
-                    >
-                      ON
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setSimState((prev) => ({ ...prev, hideTakeControl: false }))}
-                      className={`px-2 py-1 text-[10.5px] font-bold rounded transition-colors cursor-pointer ${
-                        !simState.hideTakeControl
-                          ? 'bg-slate-600 text-white'
-                          : 'text-slate-400 hover:text-slate-200'
-                      }`}
-                    >
-                      OFF
-                    </button>
-                  </div>
-                </div>
-
-                <div className="pt-1.5 border-t border-slate-700/70 flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-medium text-slate-200">
-                    Hide &lt; &gt; Navigation Arrows
-                  </span>
-                  <div className="inline-flex items-center gap-0.5 p-0.5 rounded-md bg-slate-900 border border-slate-700 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => setSimState((prev) => ({ ...prev, hideArrows: true }))}
-                      className={`px-2 py-1 text-[10.5px] font-bold rounded transition-colors cursor-pointer ${
-                        simState.hideArrows
-                          ? 'bg-emerald-500 text-emerald-950'
-                          : 'text-slate-400 hover:text-slate-200'
-                      }`}
-                    >
-                      ON
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setSimState((prev) => ({ ...prev, hideArrows: false }))}
-                      className={`px-2 py-1 text-[10.5px] font-bold rounded transition-colors cursor-pointer ${
-                        !simState.hideArrows
-                          ? 'bg-slate-600 text-white'
-                          : 'text-slate-400 hover:text-slate-200'
-                      }`}
-                    >
-                      OFF
-                    </button>
-                  </div>
-                </div>
+                      <span className="text-[11px] font-medium text-slate-200">
+                        {row.label}
+                      </span>
+                      <div className="inline-flex items-center gap-0.5 p-0.5 rounded-md bg-slate-900 border border-slate-700 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setSimState((prev) => ({ ...prev, [row.key]: true }))
+                          }
+                          className={`px-2 py-1 text-[10.5px] font-bold rounded transition-colors cursor-pointer ${
+                            isOn
+                              ? 'bg-emerald-500 text-emerald-950'
+                              : 'text-slate-400 hover:text-slate-200'
+                          }`}
+                        >
+                          ON
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setSimState((prev) => ({ ...prev, [row.key]: false }))
+                          }
+                          className={`px-2 py-1 text-[10.5px] font-bold rounded transition-colors cursor-pointer ${
+                            !isOn
+                              ? 'bg-slate-600 text-white'
+                              : 'text-slate-400 hover:text-slate-200'
+                          }`}
+                        >
+                          OFF
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
 
               {/* Action Buttons */}

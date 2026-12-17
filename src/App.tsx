@@ -49,7 +49,7 @@ export default function App() {
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement('a');
       anchor.href = url;
-      anchor.download = 'gemini-remote-browser-fullscreen-v2.2.0.zip';
+      anchor.download = 'gemini-remote-browser-fullscreen-v3.0.0.zip';
       document.body.appendChild(anchor);
       anchor.click();
       anchor.remove();
@@ -145,7 +145,7 @@ export default function App() {
             </h1>
 
             <p className="mt-4 text-base text-slate-300 leading-relaxed max-w-2xl">
-              Expand Gemini&apos;s embedded remote browser to full viewport width with zero black side bars or preserved aspect ratio. Includes a toolbar popup, keyboard shortcuts, draggable position memory, and resilient selectors.
+              Expand Gemini&apos;s embedded remote browser to distortion-free fullscreen using dynamic aspect-ratio Cover or Fit scaling. Includes a toolbar popup, an in-fullscreen 6-toggle control bar, keyboard shortcuts, and saved chrome.storage.local settings.
             </p>
 
             {error && (

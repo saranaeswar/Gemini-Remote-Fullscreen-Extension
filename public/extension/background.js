@@ -1,20 +1,22 @@
 const DEFAULT_SETTINGS = {
   enabled: true,
-  aspectMode: 'stretch',
-  cropTopBar: true,
-  cropUrlBar: true,
+  scaleMode: 'cover',
+  showFsBar: true,
+  cropSmall: true,
+  cropTabsUrl: false,
   hideTakeControl: true,
   hideArrows: true,
   buttonPos: null
 };
 
 chrome.runtime.onInstalled.addListener(() => {
-  chrome.storage.sync.get(DEFAULT_SETTINGS, (items) => {
-    chrome.storage.sync.set({
+  chrome.storage.local.get(DEFAULT_SETTINGS, (items) => {
+    chrome.storage.local.set({
       enabled: typeof items.enabled === 'boolean' ? items.enabled : DEFAULT_SETTINGS.enabled,
-      aspectMode: items.aspectMode === 'contain' ? 'contain' : 'stretch',
-      cropTopBar: typeof items.cropTopBar === 'boolean' ? items.cropTopBar : DEFAULT_SETTINGS.cropTopBar,
-      cropUrlBar: typeof items.cropUrlBar === 'boolean' ? items.cropUrlBar : DEFAULT_SETTINGS.cropUrlBar,
+      scaleMode: items.scaleMode === 'fit' ? 'fit' : 'cover',
+      showFsBar: typeof items.showFsBar === 'boolean' ? items.showFsBar : DEFAULT_SETTINGS.showFsBar,
+      cropSmall: typeof items.cropSmall === 'boolean' ? items.cropSmall : DEFAULT_SETTINGS.cropSmall,
+      cropTabsUrl: typeof items.cropTabsUrl === 'boolean' ? items.cropTabsUrl : DEFAULT_SETTINGS.cropTabsUrl,
       hideTakeControl: typeof items.hideTakeControl === 'boolean' ? items.hideTakeControl : DEFAULT_SETTINGS.hideTakeControl,
       hideArrows: typeof items.hideArrows === 'boolean' ? items.hideArrows : DEFAULT_SETTINGS.hideArrows,
       buttonPos: items.buttonPos ?? null

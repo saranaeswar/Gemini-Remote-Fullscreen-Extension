@@ -1,16 +1,17 @@
 const DEFAULT_SETTINGS = {
   enabled: true,
-  aspectMode: 'stretch',
-  cropTopBar: true,
-  cropUrlBar: true,
+  scaleMode: 'cover',
+  showFsBar: true,
+  cropSmall: true,
+  cropTabsUrl: false,
   hideTakeControl: true,
   hideArrows: true,
   buttonPos: null
 };
 
 const toggleEnabled = document.getElementById('toggle-enabled');
-const modeStretchBtn = document.getElementById('mode-stretch');
-const modeContainBtn = document.getElementById('mode-contain');
+const modeCoverBtn = document.getElementById('mode-cover');
+const modeFitBtn = document.getElementById('mode-fit');
 const toggleFsBtn = document.getElementById('btn-toggle-fs');
 const resetPosBtn = document.getElementById('btn-reset-pos');
 const tabStatusEl = document.getElementById('tab-status');
@@ -20,12 +21,12 @@ const onOffButtons = Array.from(document.querySelectorAll('.onoff-btn'));
 
 let activeTabId = null;
 
-function renderAspectMode(mode) {
-  const isContain = mode === 'contain';
-  modeStretchBtn.classList.toggle('active', !isContain);
-  modeContainBtn.classList.toggle('active', isContain);
-  modeStretchBtn.setAttribute('aria-checked', String(!isContain));
-  modeContainBtn.setAttribute('aria-checked', String(isContain));
+function renderScaleMode(mode) {
+  const isFit = mode === 'fit';
+  modeCoverBtn.classList.toggle('active', !isFit);
+  modeFitBtn.classList.toggle('active', isFit);
+  modeCoverBtn.setAttribute('aria-checked', String(!isFit));
+  modeFitBtn.setAttribute('aria-checked', String(isFit));
 }
 
 function renderOnOffGroup(settingKey, isOn) {
@@ -39,11 +40,12 @@ function renderOnOffGroup(settingKey, isOn) {
 }
 
 function loadSettings() {
-  chrome.storage.sync.get(DEFAULT_SETTINGS, (items) => {
+  chrome.storage.local.get(DEFAULT_SETTINGS, (items) => {
     toggleEnabled.checked = typeof items.enabled === 'boolean' ? items.enabled : true;
-    renderAspectMode(items.aspectMode === 'contain' ? 'contain' : 'stretch');
-    renderOnOffGroup('cropTopBar', typeof items.cropTopBar === 'boolean' ? items.cropTopBar : true);
-    renderOnOffGroup('cropUrlBar', typeof items.cropUrlBar === 'boolean' ? items.cropUrlBar : true);
+    renderScaleMode(items.scaleMode === 'fit' ? 'fit' : 'cover');
+    renderOnOffGroup('showFsBar', typeof items.showFsBar === 'boolean' ? items.showFsBar : true);
+    renderOnOffGroup('cropSmall', typeof items.cropSmall === 'boolean' ? items.cropSmall : true);
+    renderOnOffGroup('cropTabsUrl', typeof items.cropTabsUrl === 'boolean' ? items.cropTabsUrl : false);
     renderOnOffGroup('hideTakeControl', typeof items.hideTakeControl === 'boolean' ? items.hideTakeControl : true);
     renderOnOffGroup('hideArrows', typeof items.hideArrows === 'boolean' ? items.hideArrows : true);
   });
@@ -92,7 +94,7 @@ async function detectActiveTab() {
 }
 
 toggleEnabled.addEventListener('change', () => {
-  chrome.storage.sync.set({ enabled: toggleEnabled.checked });
+  chrome.storage.local.set({ enabled: toggleEnabled.checked });
 });
 
 onOffButtons.forEach((btn) => {
@@ -101,18 +103,18 @@ onOffButtons.forEach((btn) => {
     const value = btn.dataset.value === 'true';
     if (!settingKey) return;
     renderOnOffGroup(settingKey, value);
-    chrome.storage.sync.set({ [settingKey]: value });
+    chrome.storage.local.set({ [settingKey]: value });
   });
 });
 
-modeStretchBtn.addEventListener('click', () => {
-  renderAspectMode('stretch');
-  chrome.storage.sync.set({ aspectMode: 'stretch' });
+modeCoverBtn.addEventListener('click', () => {
+  renderScaleMode('cover');
+  chrome.storage.local.set({ scaleMode: 'cover' });
 });
 
-modeContainBtn.addEventListener('click', () => {
-  renderAspectMode('contain');
-  chrome.storage.sync.set({ aspectMode: 'contain' });
+modeFitBtn.addEventListener('click', () => {
+  renderScaleMode('fit');
+  chrome.storage.local.set({ scaleMode: 'fit' });
 });
 
 toggleFsBtn.addEventListener('click', () => {
@@ -123,7 +125,7 @@ toggleFsBtn.addEventListener('click', () => {
 });
 
 resetPosBtn.addEventListener('click', () => {
-  chrome.storage.sync.set({ buttonPos: null }, () => {
+  chrome.storage.local.set({ buttonPos: null }, () => {
     if (activeTabId !== null) {
       chrome.tabs.sendMessage(activeTabId, { type: 'RESET_POSITION' }, () => {
         void chrome.runtime.lastError;
@@ -147,6 +149,16 @@ copyShortcutsBtn.addEventListener('click', async () => {
   } catch {
     copyShortcutsBtn.textContent = 'chrome://extensions/shortcuts';
   }
+});
+
+chrome.storage.onChanged.addListener((changes, areaName) => {
+  if (areaName !== 'local') return;
+  if (changes.scaleMode) {
+    renderScaleMode(changes.scaleMode.newValue === 'fit' ? 'fit' : 'cover');
+  }
+  ['showFsBar', 'cropSmall', 'cropTabsUrl', 'hideTakeControl', 'hideArrows'].forEach((k) => {
+    if (changes[k]) renderOnOffGroup(k, Boolean(changes[k].newValue));
+  });
 });
 
 loadSettings();

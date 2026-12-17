@@ -1,4 +1,4 @@
-/* Fullscreen rules applied dynamically to whichever container matches Gemini's remote browser */
+/* Fullscreen rules applied dynamically to Gemini's remote browser container */
 [data-brocode-fs-target="true"]:fullscreen {
   width: 100vw !important;
   height: 100vh !important;
@@ -10,9 +10,7 @@
   border-radius: 0 !important;
   background: #000000 !important;
   overflow: hidden !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
+  display: block !important;
 }
 
 [data-brocode-fs-target="true"].brocode-pseudo-fullscreen {
@@ -29,9 +27,7 @@
   z-index: 2147483645 !important;
   background: #000000 !important;
   overflow: hidden !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
+  display: block !important;
 }
 
 [data-brocode-fs-target="true"]:fullscreen vnc-viewer,
@@ -44,7 +40,7 @@
   display: block !important;
 }
 
-/* Dynamic scaling & top URL/tabs crop controlled by CSS variables (--w, --l, --s, --of) */
+/* Uniform aspect-preserving sizing & top-crop positioning calculated dynamically from real stream size */
 [data-brocode-fs-target="true"]:fullscreen vnc-viewer canvas,
 [data-brocode-fs-target="true"]:fullscreen vnc-viewer video,
 [data-brocode-fs-target="true"]:fullscreen vnc-viewer img,
@@ -53,13 +49,14 @@
 [data-brocode-fs-target="true"].brocode-pseudo-fullscreen vnc-viewer video,
 [data-brocode-fs-target="true"].brocode-pseudo-fullscreen vnc-viewer img,
 [data-brocode-fs-target="true"].brocode-pseudo-fullscreen iframe {
-  width: var(--w, 100vw) !important;
-  height: calc(100vh * var(--s, 1)) !important;
-  top: calc(-100vh * (var(--s, 1) - 1)) !important;
-  left: var(--l, 0) !important;
+  width: var(--fs-w, 100vw) !important;
+  height: var(--fs-h, 100vh) !important;
+  left: var(--fs-l, 0px) !important;
+  top: var(--fs-t, 0px) !important;
+  clip-path: var(--fs-clip, none) !important;
   max-width: none !important;
   max-height: none !important;
-  object-fit: var(--of, fill) !important;
+  object-fit: contain !important;
   position: fixed !important;
   transform: none !important;
 }
@@ -76,7 +73,7 @@
   display: none !important;
 }
 
-/* In-fullscreen floating control bar (.fs-bar) toggled by "Crop Top URL & Title Bar" */
+/* In-fullscreen floating control bar (.fs-bar) */
 [data-brocode-fs-target="true"] .fs-bar {
   display: none;
 }
@@ -84,6 +81,8 @@
 [data-brocode-fs-target="true"][data-brocode-fs-bar="true"]:fullscreen .fs-bar,
 [data-brocode-fs-target="true"][data-brocode-fs-bar="true"].brocode-pseudo-fullscreen .fs-bar {
   display: flex !important;
+  flex-wrap: wrap !important;
+  justify-content: center !important;
   align-items: center !important;
   gap: 6px !important;
   position: fixed !important;
@@ -94,6 +93,7 @@
   opacity: 0.3 !important;
   transition: opacity 0.2s ease !important;
   pointer-events: auto !important;
+  max-width: calc(100vw - 24px) !important;
 }
 
 [data-brocode-fs-target="true"][data-brocode-fs-bar="true"]:fullscreen .fs-bar:hover,
@@ -102,14 +102,14 @@
 }
 
 [data-brocode-fs-target="true"] .fs-bar button {
-  padding: 6px 12px !important;
+  padding: 6px 11px !important;
   font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
-  font-size: 13px !important;
-  font-weight: 500 !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
   line-height: 1.2 !important;
-  background: #222222 !important;
-  color: #ffffff !important;
-  border: 1px solid #555555 !important;
+  background: rgba(24, 24, 27, 0.92) !important;
+  color: #e4e4e7 !important;
+  border: 1px solid #52525b !important;
   border-radius: 6px !important;
   cursor: pointer !important;
   white-space: nowrap !important;

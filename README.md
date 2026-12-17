@@ -83,17 +83,18 @@ If you are using the deployed companion web app:
 
 ## Extension Popup Settings
 
-Click the pinned extension icon in your browser toolbar to manage preferences (saved automatically via `chrome.storage.sync`):
+Click the pinned extension icon in your browser toolbar to manage preferences (saved automatically via `chrome.storage.local`):
 
-- **Enable Extension:** Turns the floating button and fullscreen integration on or off on Gemini tabs without uninstalling.
+- **Enable Extension:** Turns the green floating button and fullscreen integration on or off on Gemini tabs without uninstalling.
 - **Fullscreen Scaling:**
-  - **Stretch (No Bars):** Fills `100vw × 100vh` edge-to-edge (`object-fit: fill`), eliminating black side bars.
-  - **Keep Aspect Ratio:** Scales up while preserving original remote stream proportions (`object-fit: contain`).
-- **Fullscreen Cleanup (All ON by default):**
-  - **Crop Top URL & Title Bar:** Enables the floating control bar inside fullscreen (`Fill`, `Balanced` 85vw, `Fit`, `Crop bar` 6.2%, and `Crop tabs+URL` 8.3%) so you can adjust framing or crop depth without leaving fullscreen.
-  - **Crop FullScreen URL Inside FullScreen:** Automatically crops the top `6.2%` of the remote browser stream in fullscreen to hide the remote address bar (turn off anytime to show the full top bar).
-  - **Hide "Take control" Icon:** Hides the control task button while in fullscreen and restores it on exit.
-  - **Hide `< >` Navigation Arrows:** Hides the round `<` `>` screenshot navigation arrows while in fullscreen and restores them on exit.
+  - **Cover (No Bars, No Distortion) — Default:** Reads the real remote screen size (`canvas.width/height`, `video.videoWidth/videoHeight`, or `img.naturalWidth/naturalHeight`) and scales uniformly on both axes to fill the monitor edge-to-edge with zero distortion.
+  - **Fit (Bars Allowed):** Scales uniformly so the entire uncropped frame stays visible inside black bars.
+- **Fullscreen Cleanup & Control Bar (Saved via `chrome.storage.local`):**
+  - **Cover / Fit:** Mutually exclusive scaling toggles (`Cover: ON`, `Fit: OFF` by default).
+  - **Crop small bar (`6.2%`):** Independent toggle (`ON` by default) to crop Chromium's title + address bar uniformly.
+  - **Crop tabs + URL (`8.3%`):** Independent toggle (`OFF` by default) to crop Chrome's tab strip + address bar uniformly.
+  - **Hide "Take control":** Independent toggle (`ON` by default) hiding the control task button only during fullscreen.
+  - **Hide `< >` arrows:** Independent toggle (`ON` by default) hiding the round `<` `>` screenshot arrows only during fullscreen.
 - **Toggle Fullscreen:** Enters or exits fullscreen on the active Gemini tab.
 - **Reset Button Position:** Snaps the draggable button back to the default top-center position.
 - **Keyboard Shortcut:** Displays your active shortcut (default `Alt+Shift+F`). Click **Customize** to copy `chrome://extensions/shortcuts` and paste it into your address bar to bind any key combination you prefer.
