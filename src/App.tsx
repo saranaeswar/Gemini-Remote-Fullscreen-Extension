@@ -19,9 +19,12 @@ export default function App() {
       const folder = zip.folder('gemini-remote-fullscreen');
       if (!folder) throw new Error('Unable to initialize ZIP archive');
 
+      const cacheBust = Date.now();
       await Promise.all(
         EXTENSION_FILE_MANIFEST.map(async (meta) => {
-          const res = await fetch(`/extension/${meta.path}`);
+          const res = await fetch(`/extension/${meta.path}?v=${cacheBust}`, {
+            cache: 'no-store'
+          });
           if (!res.ok) {
             throw new Error(`Failed to load ${meta.path} (${res.status})`);
           }
@@ -33,7 +36,9 @@ export default function App() {
       const iconSizes = [16, 48, 128] as const;
       await Promise.all(
         iconSizes.map(async (size) => {
-          const res = await fetch(`/extension/icons/icon${size}.png`);
+          const res = await fetch(`/extension/icons/icon${size}.png?v=${cacheBust}`, {
+            cache: 'no-store'
+          });
           if (!res.ok) throw new Error(`Missing icon${size}.png`);
           const buffer = await res.arrayBuffer();
           folder.file(`icons/icon${size}.png`, buffer);
@@ -44,7 +49,7 @@ export default function App() {
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement('a');
       anchor.href = url;
-      anchor.download = 'gemini-remote-browser-fullscreen.zip';
+      anchor.download = 'gemini-remote-browser-fullscreen-v2.1.0.zip';
       document.body.appendChild(anchor);
       anchor.click();
       anchor.remove();

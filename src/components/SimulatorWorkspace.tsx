@@ -502,103 +502,103 @@ export const SimulatorWorkspace: React.FC = () => {
                 </div>
               </div>
 
-              {/* Fullscreen Cleanup Toggles (All ON by default) */}
-              <div className="p-3 rounded-lg bg-slate-800/80 border border-slate-700/70 space-y-2.5">
+              {/* Fullscreen Cleanup ON/OFF Buttons (All ON by default) */}
+              <div className="p-3 rounded-lg bg-slate-800/80 border border-slate-700/70 space-y-2">
                 <div>
                   <div className="text-xs font-semibold text-slate-100">Fullscreen Cleanup</div>
                   <div className="text-[11px] text-slate-400">
-                    Enabled automatically in fullscreen; turn off anytime
+                    All enabled automatically; turn off anytime
                   </div>
                 </div>
 
-                <div className="pt-2 border-t border-slate-700/70 flex items-center justify-between gap-3">
-                  <div>
-                    <div className="text-[11.5px] font-medium text-slate-100">
-                      Crop Top URL &amp; Title Bar
-                    </div>
-                    <div className="text-[10.5px] text-slate-400">
-                      Hide remote browser address bar
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={simState.cropUrlBar}
-                    aria-label="Crop Top URL and Title Bar"
-                    onClick={() =>
-                      setSimState((prev) => ({ ...prev, cropUrlBar: !prev.cropUrlBar }))
-                    }
-                    className={`relative inline-flex h-5 w-10 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-emerald-400 ${
-                      simState.cropUrlBar ? 'bg-emerald-500' : 'bg-slate-600'
-                    }`}
-                  >
-                    <span
-                      className={`pointer-events-none inline-block h-4 w-4 rounded-full bg-white shadow transition-transform duration-150 ${
-                        simState.cropUrlBar ? 'translate-x-5' : 'translate-x-0'
+                <div className="pt-2 border-t border-slate-700/70 flex items-center justify-between gap-2">
+                  <span className="text-[11.5px] font-medium text-slate-200">
+                    Crop Top URL &amp; Title Bar
+                  </span>
+                  <div className="inline-flex items-center gap-0.5 p-0.5 rounded-md bg-slate-900 border border-slate-700 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setSimState((prev) => ({ ...prev, cropUrlBar: true }))}
+                      className={`px-2 py-1 text-[10.5px] font-bold rounded transition-colors cursor-pointer ${
+                        simState.cropUrlBar
+                          ? 'bg-emerald-500 text-emerald-950'
+                          : 'text-slate-400 hover:text-slate-200'
                       }`}
-                    />
-                  </button>
+                    >
+                      ON
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSimState((prev) => ({ ...prev, cropUrlBar: false }))}
+                      className={`px-2 py-1 text-[10.5px] font-bold rounded transition-colors cursor-pointer ${
+                        !simState.cropUrlBar
+                          ? 'bg-slate-600 text-white'
+                          : 'text-slate-400 hover:text-slate-200'
+                      }`}
+                    >
+                      OFF
+                    </button>
+                  </div>
                 </div>
 
-                <div className="pt-2 border-t border-slate-700/70 flex items-center justify-between gap-3">
-                  <div>
-                    <div className="text-[11.5px] font-medium text-slate-100">
-                      Hide &ldquo;Take control&rdquo; Button
-                    </div>
-                    <div className="text-[10.5px] text-slate-400">
-                      Hide control task icon while fullscreen
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={simState.hideTakeControl}
-                    aria-label="Hide Take control Button"
-                    onClick={() =>
-                      setSimState((prev) => ({
-                        ...prev,
-                        hideTakeControl: !prev.hideTakeControl
-                      }))
-                    }
-                    className={`relative inline-flex h-5 w-10 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-emerald-400 ${
-                      simState.hideTakeControl ? 'bg-emerald-500' : 'bg-slate-600'
-                    }`}
-                  >
-                    <span
-                      className={`pointer-events-none inline-block h-4 w-4 rounded-full bg-white shadow transition-transform duration-150 ${
-                        simState.hideTakeControl ? 'translate-x-5' : 'translate-x-0'
+                <div className="pt-2 border-t border-slate-700/70 flex items-center justify-between gap-2">
+                  <span className="text-[11.5px] font-medium text-slate-200">
+                    Hide &ldquo;Take control&rdquo; Icon
+                  </span>
+                  <div className="inline-flex items-center gap-0.5 p-0.5 rounded-md bg-slate-900 border border-slate-700 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setSimState((prev) => ({ ...prev, hideTakeControl: true }))}
+                      className={`px-2 py-1 text-[10.5px] font-bold rounded transition-colors cursor-pointer ${
+                        simState.hideTakeControl
+                          ? 'bg-emerald-500 text-emerald-950'
+                          : 'text-slate-400 hover:text-slate-200'
                       }`}
-                    />
-                  </button>
+                    >
+                      ON
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSimState((prev) => ({ ...prev, hideTakeControl: false }))}
+                      className={`px-2 py-1 text-[10.5px] font-bold rounded transition-colors cursor-pointer ${
+                        !simState.hideTakeControl
+                          ? 'bg-slate-600 text-white'
+                          : 'text-slate-400 hover:text-slate-200'
+                      }`}
+                    >
+                      OFF
+                    </button>
+                  </div>
                 </div>
 
-                <div className="pt-2 border-t border-slate-700/70 flex items-center justify-between gap-3">
-                  <div>
-                    <div className="text-[11.5px] font-medium text-slate-100">
-                      Hide Navigation Arrows
-                    </div>
-                    <div className="text-[10.5px] text-slate-400">
-                      Hide round &lt; &gt; screenshot buttons
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={simState.hideArrows}
-                    aria-label="Hide Navigation Arrows"
-                    onClick={() =>
-                      setSimState((prev) => ({ ...prev, hideArrows: !prev.hideArrows }))
-                    }
-                    className={`relative inline-flex h-5 w-10 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-emerald-400 ${
-                      simState.hideArrows ? 'bg-emerald-500' : 'bg-slate-600'
-                    }`}
-                  >
-                    <span
-                      className={`pointer-events-none inline-block h-4 w-4 rounded-full bg-white shadow transition-transform duration-150 ${
-                        simState.hideArrows ? 'translate-x-5' : 'translate-x-0'
+                <div className="pt-2 border-t border-slate-700/70 flex items-center justify-between gap-2">
+                  <span className="text-[11.5px] font-medium text-slate-200">
+                    Hide &lt; &gt; Navigation Arrows
+                  </span>
+                  <div className="inline-flex items-center gap-0.5 p-0.5 rounded-md bg-slate-900 border border-slate-700 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setSimState((prev) => ({ ...prev, hideArrows: true }))}
+                      className={`px-2 py-1 text-[10.5px] font-bold rounded transition-colors cursor-pointer ${
+                        simState.hideArrows
+                          ? 'bg-emerald-500 text-emerald-950'
+                          : 'text-slate-400 hover:text-slate-200'
                       }`}
-                    />
-                  </button>
+                    >
+                      ON
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSimState((prev) => ({ ...prev, hideArrows: false }))}
+                      className={`px-2 py-1 text-[10.5px] font-bold rounded transition-colors cursor-pointer ${
+                        !simState.hideArrows
+                          ? 'bg-slate-600 text-white'
+                          : 'text-slate-400 hover:text-slate-200'
+                      }`}
+                    >
+                      OFF
+                    </button>
+                  </div>
                 </div>
               </div>
 

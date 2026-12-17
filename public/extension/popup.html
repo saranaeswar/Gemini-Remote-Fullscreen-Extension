@@ -10,7 +10,7 @@
     <div class="popup">
       <header class="header">
         <div class="brand">
-          <img src="icons/icon48.png" alt="Extension icon" class="brand-icon" width="28" height="28" />
+          <img src="icons/icon48.png" alt="Extension icon" class="brand-icon" width="26" height="26" />
           <div class="brand-text">
             <h1 class="title">Gemini Remote Fullscreen</h1>
             <p id="tab-status" class="subtitle">Checking active tab...</p>
@@ -34,7 +34,6 @@
 
         <section class="card">
           <div class="label">Fullscreen Scaling</div>
-          <div class="hint">Choose how the remote browser fills your screen</div>
           <div class="segmented" role="radiogroup" aria-label="Fullscreen scaling mode">
             <button type="button" class="seg-btn" id="mode-stretch" data-mode="stretch">
               Stretch (No Bars)
@@ -47,39 +46,30 @@
 
         <section class="card">
           <div class="label">Fullscreen Cleanup</div>
-          <div class="hint">Enabled automatically in fullscreen; turn off anytime</div>
+          <div class="hint">All enabled automatically; turn off anytime</div>
 
           <div class="row divider-top">
-            <div>
-              <div class="sub-label">Crop Top URL &amp; Title Bar</div>
-              <div class="hint">Hide remote browser address bar</div>
+            <span class="sub-label">Crop Top URL &amp; Title Bar</span>
+            <div class="onoff-group" role="group" aria-label="Crop Top URL and Title Bar">
+              <button type="button" class="onoff-btn" id="crop-url-on" data-setting="cropUrlBar" data-value="true">ON</button>
+              <button type="button" class="onoff-btn" id="crop-url-off" data-setting="cropUrlBar" data-value="false">OFF</button>
             </div>
-            <label class="switch" aria-label="Crop top URL and title bar">
-              <input type="checkbox" id="toggle-crop-url" />
-              <span class="slider"></span>
-            </label>
           </div>
 
           <div class="row divider-top">
-            <div>
-              <div class="sub-label">Hide &ldquo;Take control&rdquo; Button</div>
-              <div class="hint">Hide control task icon while fullscreen</div>
+            <span class="sub-label">Hide &ldquo;Take control&rdquo; Icon</span>
+            <div class="onoff-group" role="group" aria-label="Hide Take control button">
+              <button type="button" class="onoff-btn" id="hide-control-on" data-setting="hideTakeControl" data-value="true">ON</button>
+              <button type="button" class="onoff-btn" id="hide-control-off" data-setting="hideTakeControl" data-value="false">OFF</button>
             </div>
-            <label class="switch" aria-label="Hide Take control button">
-              <input type="checkbox" id="toggle-hide-control" />
-              <span class="slider"></span>
-            </label>
           </div>
 
           <div class="row divider-top">
-            <div>
-              <div class="sub-label">Hide Navigation Arrows</div>
-              <div class="hint">Hide round &lt; &gt; screenshot buttons</div>
+            <span class="sub-label">Hide &lt; &gt; Navigation Arrows</span>
+            <div class="onoff-group" role="group" aria-label="Hide navigation arrows">
+              <button type="button" class="onoff-btn" id="hide-arrows-on" data-setting="hideArrows" data-value="true">ON</button>
+              <button type="button" class="onoff-btn" id="hide-arrows-off" data-setting="hideArrows" data-value="false">OFF</button>
             </div>
-            <label class="switch" aria-label="Hide navigation arrows">
-              <input type="checkbox" id="toggle-hide-arrows" />
-              <span class="slider"></span>
-            </label>
           </div>
         </section>
 

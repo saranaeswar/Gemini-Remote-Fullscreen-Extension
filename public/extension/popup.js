@@ -8,9 +8,6 @@ const DEFAULT_SETTINGS = {
 };
 
 const toggleEnabled = document.getElementById('toggle-enabled');
-const toggleCropUrl = document.getElementById('toggle-crop-url');
-const toggleHideControl = document.getElementById('toggle-hide-control');
-const toggleHideArrows = document.getElementById('toggle-hide-arrows');
 const modeStretchBtn = document.getElementById('mode-stretch');
 const modeContainBtn = document.getElementById('mode-contain');
 const toggleFsBtn = document.getElementById('btn-toggle-fs');
@@ -18,6 +15,7 @@ const resetPosBtn = document.getElementById('btn-reset-pos');
 const tabStatusEl = document.getElementById('tab-status');
 const shortcutKbd = document.getElementById('shortcut-kbd');
 const copyShortcutsBtn = document.getElementById('btn-copy-shortcuts');
+const onOffButtons = Array.from(document.querySelectorAll('.onoff-btn'));
 
 let activeTabId = null;
 
@@ -29,13 +27,23 @@ function renderAspectMode(mode) {
   modeContainBtn.setAttribute('aria-checked', String(isContain));
 }
 
+function renderOnOffGroup(settingKey, isOn) {
+  onOffButtons.forEach((btn) => {
+    if (btn.dataset.setting !== settingKey) return;
+    const btnIsOn = btn.dataset.value === 'true';
+    btn.classList.toggle('active-on', isOn && btnIsOn);
+    btn.classList.toggle('active-off', !isOn && !btnIsOn);
+    btn.setAttribute('aria-pressed', String(isOn === btnIsOn));
+  });
+}
+
 function loadSettings() {
   chrome.storage.sync.get(DEFAULT_SETTINGS, (items) => {
     toggleEnabled.checked = typeof items.enabled === 'boolean' ? items.enabled : true;
-    toggleCropUrl.checked = typeof items.cropUrlBar === 'boolean' ? items.cropUrlBar : true;
-    toggleHideControl.checked = typeof items.hideTakeControl === 'boolean' ? items.hideTakeControl : true;
-    toggleHideArrows.checked = typeof items.hideArrows === 'boolean' ? items.hideArrows : true;
     renderAspectMode(items.aspectMode === 'contain' ? 'contain' : 'stretch');
+    renderOnOffGroup('cropUrlBar', typeof items.cropUrlBar === 'boolean' ? items.cropUrlBar : true);
+    renderOnOffGroup('hideTakeControl', typeof items.hideTakeControl === 'boolean' ? items.hideTakeControl : true);
+    renderOnOffGroup('hideArrows', typeof items.hideArrows === 'boolean' ? items.hideArrows : true);
   });
 }
 
@@ -85,16 +93,14 @@ toggleEnabled.addEventListener('change', () => {
   chrome.storage.sync.set({ enabled: toggleEnabled.checked });
 });
 
-toggleCropUrl.addEventListener('change', () => {
-  chrome.storage.sync.set({ cropUrlBar: toggleCropUrl.checked });
-});
-
-toggleHideControl.addEventListener('change', () => {
-  chrome.storage.sync.set({ hideTakeControl: toggleHideControl.checked });
-});
-
-toggleHideArrows.addEventListener('change', () => {
-  chrome.storage.sync.set({ hideArrows: toggleHideArrows.checked });
+onOffButtons.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const settingKey = btn.dataset.setting;
+    const value = btn.dataset.value === 'true';
+    if (!settingKey) return;
+    renderOnOffGroup(settingKey, value);
+    chrome.storage.sync.set({ [settingKey]: value });
+  });
 });
 
 modeStretchBtn.addEventListener('click', () => {
