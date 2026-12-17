@@ -66,9 +66,9 @@ const UPGRADES = [
     after: 'Multi-level fallback selectors plus open shadowRoot style injection inside vnc-viewer'
   },
   {
-    feature: 'Take Control Visibility',
-    before: 'Take control task button stays visible over fullscreen view',
-    after: 'Automatically hides the Take control button in fullscreen and restores it on exit'
+    feature: 'Fullscreen Overlay Cleanup',
+    before: 'Take control and < > arrow buttons stay visible over fullscreen view',
+    after: 'Automatically hides Take control and round < > screenshot arrows in fullscreen and restores them on exit'
   }
 ];
 

@@ -80,3 +80,15 @@
   top: 0 !important;
   transform: none !important;
 }
+
+/* Hide round < > screenshot navigation arrows while in fullscreen */
+[data-brocode-fs-target="true"]:fullscreen .navigation-button,
+[data-brocode-fs-target="true"]:fullscreen [data-test-id$="screenshot-button"],
+[data-brocode-fs-target="true"]:fullscreen [data-testid$="screenshot-button"],
+[data-brocode-fs-target="true"]:fullscreen [class*="screenshot-button"],
+[data-brocode-fs-target="true"].brocode-pseudo-fullscreen .navigation-button,
+[data-brocode-fs-target="true"].brocode-pseudo-fullscreen [data-test-id$="screenshot-button"],
+[data-brocode-fs-target="true"].brocode-pseudo-fullscreen [data-testid$="screenshot-button"],
+[data-brocode-fs-target="true"].brocode-pseudo-fullscreen [class*="screenshot-button"] {
+  display: none !important;
+}

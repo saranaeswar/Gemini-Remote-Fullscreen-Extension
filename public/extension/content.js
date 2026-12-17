@@ -213,6 +213,12 @@
           top: 0 !important;
           transform: none !important;
         }
+        .navigation-button,
+        [data-test-id$="screenshot-button"],
+        [data-testid$="screenshot-button"],
+        [class*="screenshot-button"] {
+          display: none !important;
+        }
       `
       : '';
   }
@@ -271,20 +277,27 @@
     }
   }
 
-  // Hide the "Take control" button/icon while in fullscreen and restore it on exit
-  function collectControlButtons(root, out) {
+  // Hide "Take control" and round < > screenshot arrow buttons while in fullscreen, restore on exit
+  function collectOverlayElements(root, out) {
     if (!root || typeof root.querySelectorAll !== 'function') return;
-    root.querySelectorAll('button, [role="button"]').forEach((el) => out.push(el));
+    root
+      .querySelectorAll(
+        'button, [role="button"], .navigation-button, [data-test-id$="screenshot-button"], [data-testid$="screenshot-button"], [class*="screenshot-button"]'
+      )
+      .forEach((el) => out.push(el));
     root.querySelectorAll('*').forEach((el) => {
       if (el.shadowRoot && el.id !== 'brocode-gemini-fs-host') {
-        collectControlButtons(el.shadowRoot, out);
+        collectOverlayElements(el.shadowRoot, out);
       }
     });
   }
 
-  function handleTakeControl(isFs) {
-    const candidates = [];
-    collectControlButtons(document, candidates);
+  function handleOverlays(isFs) {
+    const candidates = Array.from(new Set((() => {
+      const list = [];
+      collectOverlayElements(document, list);
+      return list;
+    })()));
 
     const shouldHide = Boolean(settings.enabled && isFs);
 
@@ -292,16 +305,26 @@
       const text = (el.textContent || '').trim();
       const aria = (el.getAttribute('aria-label') || '').trim();
       const title = (el.getAttribute('title') || '').trim();
-      const matchesTakeControl =
+      const testId = el.getAttribute('data-test-id') || el.getAttribute('data-testid') || '';
+      const cls = typeof el.className === 'string' ? el.className : '';
+
+      const isTakeControl =
         (text.length > 0 && text.length < 40 && /take control/i.test(text)) ||
         (aria.length > 0 && aria.length < 40 && /take control/i.test(aria)) ||
         (title.length > 0 && title.length < 40 && /take control/i.test(title));
 
-      if (!matchesTakeControl && el.getAttribute('data-brocode-hidden-control') !== 'true') {
+      const isArrow =
+        el.classList.contains('navigation-button') ||
+        /screenshot-button/i.test(testId) ||
+        /screenshot-button/i.test(cls);
+
+      const matchesOverlay = isTakeControl || isArrow;
+
+      if (!matchesOverlay && el.getAttribute('data-brocode-hidden-control') !== 'true') {
         return;
       }
 
-      if (shouldHide && matchesTakeControl) {
+      if (shouldHide && matchesOverlay) {
         if (el.getAttribute('data-brocode-hidden-control') !== 'true') {
           el.dataset.brocodePrevDisplay = el.style.display || '';
           el.setAttribute('data-brocode-hidden-control', 'true');
@@ -329,7 +352,7 @@
     const shouldShow = Boolean(settings.enabled && container);
     const fsActive = isCurrentlyFullscreen();
 
-    handleTakeControl(fsActive);
+    handleOverlays(fsActive);
 
     // Hide floating button during native fullscreen because native top-layer hides body nodes;
     // keep visible as "EXIT FULLSCREEN" during CSS pseudo-fullscreen fallback.

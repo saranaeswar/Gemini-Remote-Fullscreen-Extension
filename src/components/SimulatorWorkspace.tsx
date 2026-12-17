@@ -253,6 +253,18 @@ export const SimulatorWorkspace: React.FC = () => {
                       </div>
                       {/* Letterboxed preview inside regular chat card */}
                       <div className="relative h-64 bg-black flex items-center justify-center">
+                        <span
+                          aria-hidden="true"
+                          className="absolute left-3 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-slate-800/90 border border-slate-700 text-slate-200 flex items-center justify-center text-xs font-mono"
+                        >
+                          &lt;
+                        </span>
+                        <span
+                          aria-hidden="true"
+                          className="absolute right-3 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-slate-800/90 border border-slate-700 text-slate-200 flex items-center justify-center text-xs font-mono"
+                        >
+                          &gt;
+                        </span>
                         <div className="w-4/5 h-full bg-gradient-to-br from-slate-800 via-slate-900 to-slate-950 border-x border-slate-800 flex flex-col justify-between p-4">
                           <div className="flex items-center gap-2">
                             <div className="h-2.5 w-28 rounded bg-slate-700" />
@@ -313,8 +325,8 @@ export const SimulatorWorkspace: React.FC = () => {
                       </div>
                       <p className="text-xs text-slate-400 leading-relaxed">
                         {simState.aspectMode === 'stretch'
-                          ? 'The vnc-viewer canvas stretches edge-to-edge across the entire viewport to eliminate black letterbox bars, while the "Take control" button is hidden.'
-                          : 'The vnc-viewer canvas scales up cleanly without distortion, keeping black bars on narrow or wide displays, while the "Take control" button is hidden.'}
+                          ? 'The vnc-viewer canvas stretches edge-to-edge across the entire viewport to eliminate black letterbox bars, while "Take control" and the < > navigation arrows are hidden.'
+                          : 'The vnc-viewer canvas scales up cleanly without distortion, keeping black bars on narrow or wide displays, while "Take control" and the < > navigation arrows are hidden.'}
                       </p>
                       <div className="grid grid-cols-3 gap-3 pt-2">
                         <div className="h-14 rounded-lg bg-slate-800/80 border border-slate-700/60" />
