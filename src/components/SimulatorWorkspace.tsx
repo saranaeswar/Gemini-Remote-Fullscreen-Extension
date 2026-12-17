@@ -244,7 +244,12 @@ export const SimulatorWorkspace: React.FC = () => {
                     <div className="w-full max-w-xl border border-slate-700/70 rounded-xl bg-black overflow-hidden">
                       <div className="flex items-center justify-between px-3 py-2 bg-[#1e1f20] border-b border-slate-800 text-xs text-slate-300">
                         <span>Gemini Remote Browser</span>
-                        <span className="text-slate-500 font-mono">1280 × 800 stream</span>
+                        <div className="flex items-center gap-2">
+                          <span className="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-[11px] text-slate-200">
+                            Take control
+                          </span>
+                          <span className="text-slate-500 font-mono">1280 × 800</span>
+                        </div>
                       </div>
                       {/* Letterboxed preview inside regular chat card */}
                       <div className="relative h-64 bg-black flex items-center justify-center">
@@ -308,8 +313,8 @@ export const SimulatorWorkspace: React.FC = () => {
                       </div>
                       <p className="text-xs text-slate-400 leading-relaxed">
                         {simState.aspectMode === 'stretch'
-                          ? 'The vnc-viewer canvas stretches edge-to-edge across the entire viewport to eliminate black letterbox bars.'
-                          : 'The vnc-viewer canvas scales up cleanly without distortion, keeping black bars on narrow or wide displays.'}
+                          ? 'The vnc-viewer canvas stretches edge-to-edge across the entire viewport to eliminate black letterbox bars, while the "Take control" button is hidden.'
+                          : 'The vnc-viewer canvas scales up cleanly without distortion, keeping black bars on narrow or wide displays, while the "Take control" button is hidden.'}
                       </p>
                       <div className="grid grid-cols-3 gap-3 pt-2">
                         <div className="h-14 rounded-lg bg-slate-800/80 border border-slate-700/60" />

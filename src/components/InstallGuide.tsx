@@ -64,6 +64,11 @@ const UPGRADES = [
     feature: 'Selector Resilience',
     before: 'Hardcoded .iframe-container selector',
     after: 'Multi-level fallback selectors plus open shadowRoot style injection inside vnc-viewer'
+  },
+  {
+    feature: 'Take Control Visibility',
+    before: 'Take control task button stays visible over fullscreen view',
+    after: 'Automatically hides the Take control button in fullscreen and restores it on exit'
   }
 ];
 

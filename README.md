@@ -75,6 +75,7 @@ If you are using the deployed companion web app:
    - Press **`Alt + Shift + F`** on your keyboard, **or**
    - Click **Toggle Fullscreen** inside the extension toolbar popup.
    - Press **`Esc`** (or **`Alt + Shift + F`**) at any time to exit fullscreen.
+   - The **"Take control"** button is automatically hidden while in fullscreen and restored when you exit.
 4. **Move the Button Anywhere:**
    - **Click and drag** the floating button to any corner or edge of the screen. Its coordinates are automatically saved and remembered across reloads.
 
