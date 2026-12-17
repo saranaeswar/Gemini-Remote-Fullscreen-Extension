@@ -45,6 +45,44 @@
           </div>
         </section>
 
+        <section class="card">
+          <div class="label">Fullscreen Cleanup</div>
+          <div class="hint">Enabled automatically in fullscreen; turn off anytime</div>
+
+          <div class="row divider-top">
+            <div>
+              <div class="sub-label">Crop Top URL &amp; Title Bar</div>
+              <div class="hint">Hide remote browser address bar</div>
+            </div>
+            <label class="switch" aria-label="Crop top URL and title bar">
+              <input type="checkbox" id="toggle-crop-url" />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="row divider-top">
+            <div>
+              <div class="sub-label">Hide &ldquo;Take control&rdquo; Button</div>
+              <div class="hint">Hide control task icon while fullscreen</div>
+            </div>
+            <label class="switch" aria-label="Hide Take control button">
+              <input type="checkbox" id="toggle-hide-control" />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="row divider-top">
+            <div>
+              <div class="sub-label">Hide Navigation Arrows</div>
+              <div class="hint">Hide round &lt; &gt; screenshot buttons</div>
+            </div>
+            <label class="switch" aria-label="Hide navigation arrows">
+              <input type="checkbox" id="toggle-hide-arrows" />
+              <span class="slider"></span>
+            </label>
+          </div>
+        </section>
+
         <section class="actions">
           <button type="button" id="btn-toggle-fs" class="primary-btn">
             Toggle Fullscreen

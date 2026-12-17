@@ -4,9 +4,16 @@
   if (window.__brocodeGeminiFsLoaded) return;
   window.__brocodeGeminiFsLoaded = true;
 
+  // Share of the remote screen's height taken by the title bar + address bar (~67 / 1080px)
+  const URL_BAR_CROP = 0.062;
+  const URL_BAR_SCALE = 1 / (1 - URL_BAR_CROP);
+
   const DEFAULT_SETTINGS = {
     enabled: true,
     aspectMode: 'stretch', // 'stretch' | 'contain'
+    hideTakeControl: true,
+    hideArrows: true,
+    cropUrlBar: true,
     buttonPos: null
   };
 
@@ -175,7 +182,7 @@
     return null;
   }
 
-  // Inject scaling styles inside vnc-viewer's open shadowRoot if Gemini uses Shadow DOM
+  // Inject scaling and overlay rules inside vnc-viewer's open shadowRoot if Gemini uses Shadow DOM
   function syncVncShadowStyles(container) {
     if (!container) return;
     const vnc = container.matches('vnc-viewer') ? container : container.querySelector('vnc-viewer');
@@ -193,26 +200,19 @@
       document.fullscreenElement === container ||
       container.classList.contains('brocode-pseudo-fullscreen');
 
-    styleEl.textContent = isFs
+    const heightExpr = settings.cropUrlBar
+      ? `calc(100vh * ${URL_BAR_SCALE.toFixed(6)})`
+      : '100vh';
+    const topExpr = settings.cropUrlBar
+      ? `calc(-100vh * ${(URL_BAR_SCALE - 1).toFixed(6)})`
+      : '0';
+    const objectPosRule =
+      settings.cropUrlBar && settings.aspectMode === 'contain'
+        ? 'object-position: center bottom !important;'
+        : '';
+
+    const hideArrowsRule = settings.hideArrows
       ? `
-        :host {
-          width: 100vw !important;
-          height: 100vh !important;
-          max-width: none !important;
-          max-height: none !important;
-          display: block !important;
-        }
-        canvas, video, img, iframe {
-          width: 100vw !important;
-          height: 100vh !important;
-          max-width: none !important;
-          max-height: none !important;
-          object-fit: ${fit} !important;
-          position: fixed !important;
-          left: 0 !important;
-          top: 0 !important;
-          transform: none !important;
-        }
         .navigation-button,
         [data-test-id$="screenshot-button"],
         [data-testid$="screenshot-button"],
@@ -221,12 +221,40 @@
         }
       `
       : '';
+
+    styleEl.textContent = isFs
+      ? `
+        :host {
+          width: 100vw !important;
+          height: 100vh !important;
+          max-width: none !important;
+          max-height: none !important;
+          overflow: hidden !important;
+          display: block !important;
+        }
+        canvas, video, img, iframe {
+          width: 100vw !important;
+          height: ${heightExpr} !important;
+          max-width: none !important;
+          max-height: none !important;
+          object-fit: ${fit} !important;
+          ${objectPosRule}
+          position: fixed !important;
+          left: 0 !important;
+          top: ${topExpr} !important;
+          transform: none !important;
+        }
+        ${hideArrowsRule}
+      `
+      : '';
   }
 
   function applyTargetAttributes(container) {
     if (activeContainer && activeContainer !== container) {
       activeContainer.removeAttribute('data-brocode-fs-target');
       activeContainer.removeAttribute('data-brocode-aspect');
+      activeContainer.removeAttribute('data-brocode-crop-url');
+      activeContainer.removeAttribute('data-brocode-hide-arrows');
       activeContainer.classList.remove('brocode-pseudo-fullscreen');
     }
 
@@ -235,6 +263,8 @@
 
     container.setAttribute('data-brocode-fs-target', 'true');
     container.setAttribute('data-brocode-aspect', settings.aspectMode === 'contain' ? 'contain' : 'stretch');
+    container.setAttribute('data-brocode-crop-url', settings.cropUrlBar ? 'true' : 'false');
+    container.setAttribute('data-brocode-hide-arrows', settings.hideArrows ? 'true' : 'false');
     syncVncShadowStyles(container);
   }
 
@@ -292,14 +322,24 @@
     });
   }
 
-  function handleOverlays(isFs) {
-    const candidates = Array.from(new Set((() => {
-      const list = [];
-      collectOverlayElements(document, list);
-      return list;
-    })()));
+  function restoreElementDisplay(el) {
+    if (el.getAttribute('data-brocode-hidden-control') !== 'true') return;
+    const prev = el.dataset.brocodePrevDisplay ?? '';
+    if (prev) {
+      el.style.setProperty('display', prev);
+    } else {
+      el.style.removeProperty('display');
+    }
+    delete el.dataset.brocodePrevDisplay;
+    el.removeAttribute('data-brocode-hidden-control');
+  }
 
-    const shouldHide = Boolean(settings.enabled && isFs);
+  function handleOverlays(isFs) {
+    const list = [];
+    collectOverlayElements(document, list);
+    const candidates = Array.from(new Set(list));
+
+    const activeFullscreen = Boolean(settings.enabled && isFs);
 
     candidates.forEach((el) => {
       const text = (el.textContent || '').trim();
@@ -318,27 +358,18 @@
         /screenshot-button/i.test(testId) ||
         /screenshot-button/i.test(cls);
 
-      const matchesOverlay = isTakeControl || isArrow;
+      const shouldHideThis =
+        activeFullscreen &&
+        ((isTakeControl && settings.hideTakeControl) || (isArrow && settings.hideArrows));
 
-      if (!matchesOverlay && el.getAttribute('data-brocode-hidden-control') !== 'true') {
-        return;
-      }
-
-      if (shouldHide && matchesOverlay) {
+      if (shouldHideThis) {
         if (el.getAttribute('data-brocode-hidden-control') !== 'true') {
           el.dataset.brocodePrevDisplay = el.style.display || '';
           el.setAttribute('data-brocode-hidden-control', 'true');
         }
         el.style.setProperty('display', 'none', 'important');
-      } else if (el.getAttribute('data-brocode-hidden-control') === 'true') {
-        const prev = el.dataset.brocodePrevDisplay ?? '';
-        if (prev) {
-          el.style.setProperty('display', prev);
-        } else {
-          el.style.removeProperty('display');
-        }
-        delete el.dataset.brocodePrevDisplay;
-        el.removeAttribute('data-brocode-hidden-control');
+      } else {
+        restoreElementDisplay(el);
       }
     });
   }
@@ -534,6 +565,9 @@
     settings = {
       enabled: typeof items.enabled === 'boolean' ? items.enabled : true,
       aspectMode: items.aspectMode === 'contain' ? 'contain' : 'stretch',
+      hideTakeControl: typeof items.hideTakeControl === 'boolean' ? items.hideTakeControl : true,
+      hideArrows: typeof items.hideArrows === 'boolean' ? items.hideArrows : true,
+      cropUrlBar: typeof items.cropUrlBar === 'boolean' ? items.cropUrlBar : true,
       buttonPos: items.buttonPos ?? null
     };
     scheduleUpdate();
@@ -549,6 +583,15 @@
     }
     if (changes.aspectMode) {
       settings.aspectMode = changes.aspectMode.newValue === 'contain' ? 'contain' : 'stretch';
+    }
+    if (changes.hideTakeControl) {
+      settings.hideTakeControl = Boolean(changes.hideTakeControl.newValue);
+    }
+    if (changes.hideArrows) {
+      settings.hideArrows = Boolean(changes.hideArrows.newValue);
+    }
+    if (changes.cropUrlBar) {
+      settings.cropUrlBar = Boolean(changes.cropUrlBar.newValue);
     }
     if (changes.buttonPos) {
       settings.buttonPos = changes.buttonPos.newValue ?? null;

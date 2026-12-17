@@ -3,17 +3,23 @@ import { motion } from 'motion/react';
 import { GripVertical, Maximize2, Minimize2, Monitor, RotateCcw } from 'lucide-react';
 import type { AspectMode, ButtonPosition } from '../types/extension';
 
-const STORAGE_KEY = 'brocode_gemini_fs_sim_v2';
+const STORAGE_KEY = 'brocode_gemini_fs_sim_v3';
 
 interface SimState {
   enabled: boolean;
   aspectMode: AspectMode;
+  cropUrlBar: boolean;
+  hideTakeControl: boolean;
+  hideArrows: boolean;
   buttonPos: ButtonPosition | null;
 }
 
 const DEFAULT_SIM_STATE: SimState = {
   enabled: true,
   aspectMode: 'stretch',
+  cropUrlBar: true,
+  hideTakeControl: true,
+  hideArrows: true,
   buttonPos: null
 };
 
@@ -26,6 +32,10 @@ export const SimulatorWorkspace: React.FC = () => {
         return {
           enabled: typeof parsed.enabled === 'boolean' ? parsed.enabled : true,
           aspectMode: parsed.aspectMode === 'contain' ? 'contain' : 'stretch',
+          cropUrlBar: typeof parsed.cropUrlBar === 'boolean' ? parsed.cropUrlBar : true,
+          hideTakeControl:
+            typeof parsed.hideTakeControl === 'boolean' ? parsed.hideTakeControl : true,
+          hideArrows: typeof parsed.hideArrows === 'boolean' ? parsed.hideArrows : true,
           buttonPos:
             parsed.buttonPos &&
             typeof parsed.buttonPos.left === 'number' &&
@@ -57,7 +67,6 @@ export const SimulatorWorkspace: React.FC = () => {
     originTop: 0
   });
 
-  // Persist simulated chrome.storage state to localStorage
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(simState));
@@ -71,14 +80,12 @@ export const SimulatorWorkspace: React.FC = () => {
     setIsFullscreen((prev) => !prev);
   }, [simState.enabled, remoteActive]);
 
-  // Turn off fullscreen if extension disabled or remote browser closed
   useEffect(() => {
     if (!simState.enabled || !remoteActive) {
       setIsFullscreen(false);
     }
   }, [simState.enabled, remoteActive]);
 
-  // Simulate Alt+Shift+F keyboard command & Escape exit
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && isFullscreen) {
@@ -135,7 +142,7 @@ export const SimulatorWorkspace: React.FC = () => {
     if (!dragMeta.current.moved && Math.hypot(dx, dy) > 5) {
       dragMeta.current.moved = true;
     }
-    if (!dragMeta.current.moved) return;
+    if (!dragMovedCheck(dragMeta.current.moved)) return;
 
     const next = getClampedPosition(
       dragMeta.current.originLeft + dx,
@@ -197,7 +204,7 @@ export const SimulatorWorkspace: React.FC = () => {
             01. Interactive Extension Simulator
           </h2>
           <p className="mt-1.5 text-sm text-slate-400 max-w-2xl">
-            Test the toolbar popup, drag the floating button anywhere inside the Gemini viewport, and switch between Stretch and Keep Aspect Ratio scaling. Press <kbd className="px-1.5 py-0.5 text-xs bg-slate-800 border border-slate-700 rounded text-slate-200">Alt+Shift+F</kbd> to toggle.
+            Test the toolbar popup, drag the floating button anywhere inside the Gemini viewport, toggle URL bar cropping and overlay cleanup, or press <kbd className="px-1.5 py-0.5 text-xs bg-slate-800 border border-slate-700 rounded text-slate-200">Alt+Shift+F</kbd>.
           </p>
         </div>
 
@@ -216,7 +223,6 @@ export const SimulatorWorkspace: React.FC = () => {
         {/* Left 8 cols: Simulated Gemini.google.com Remote Browser */}
         <div className="lg:col-span-8">
           <div className="rounded-xl border border-slate-800 bg-slate-900/70 overflow-hidden">
-            {/* Simulated Browser Address Chrome */}
             <div className="flex items-center justify-between gap-4 px-4 py-2.5 bg-slate-900 border-b border-slate-800 text-xs text-slate-400">
               <div className="flex items-center gap-2 font-mono truncate">
                 <span className="text-slate-300">https://gemini.google.com/app</span>
@@ -232,12 +238,10 @@ export const SimulatorWorkspace: React.FC = () => {
               </div>
             </div>
 
-            {/* Viewport Frame */}
             <div
               ref={viewportRef}
-              className="relative w-full h-[430px] bg-black overflow-hidden select-none"
+              className="relative w-full h-[500px] bg-black overflow-hidden select-none"
             >
-              {/* Simulated Gemini Chat Background when not fullscreen */}
               {!isFullscreen && (
                 <div className="absolute inset-0 bg-[#131314] flex flex-col items-center justify-center p-6">
                   {remoteActive ? (
@@ -251,8 +255,7 @@ export const SimulatorWorkspace: React.FC = () => {
                           <span className="text-slate-500 font-mono">1280 × 800</span>
                         </div>
                       </div>
-                      {/* Letterboxed preview inside regular chat card */}
-                      <div className="relative h-64 bg-black flex items-center justify-center">
+                      <div className="relative h-72 bg-black flex items-center justify-center">
                         <span
                           aria-hidden="true"
                           className="absolute left-3 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-slate-800/90 border border-slate-700 text-slate-200 flex items-center justify-center text-xs font-mono"
@@ -265,18 +268,19 @@ export const SimulatorWorkspace: React.FC = () => {
                         >
                           &gt;
                         </span>
-                        <div className="w-4/5 h-full bg-gradient-to-br from-slate-800 via-slate-900 to-slate-950 border-x border-slate-800 flex flex-col justify-between p-4">
-                          <div className="flex items-center gap-2">
-                            <div className="h-2.5 w-28 rounded bg-slate-700" />
-                            <div className="h-2.5 w-16 rounded bg-slate-800 ml-auto" />
+                        <div className="w-4/5 h-full bg-gradient-to-br from-slate-800 via-slate-900 to-slate-950 border-x border-slate-800 flex flex-col justify-between overflow-hidden">
+                          {/* Remote browser title + URL bar (6.2% top strip) */}
+                          <div className="px-3 py-1.5 bg-slate-950/90 border-b border-slate-800 flex items-center justify-between text-[10px] font-mono text-slate-400">
+                            <span className="truncate">https://remote-session.internal/workspace</span>
+                            <span className="text-slate-600 shrink-0">Remote Address Bar</span>
                           </div>
-                          <div className="space-y-2.5 my-auto">
+                          <div className="p-4 space-y-2.5 my-auto">
                             <div className="h-4 w-2/3 rounded bg-emerald-500/20 border border-emerald-500/30" />
                             <div className="h-3 w-full rounded bg-slate-800" />
                             <div className="h-3 w-5/6 rounded bg-slate-800" />
                           </div>
-                          <div className="text-[11px] font-mono text-slate-400">
-                            Black side bars visible before fullscreen
+                          <div className="px-4 pb-3 text-[11px] font-mono text-slate-400">
+                            Black side bars &amp; remote URL bar visible before fullscreen
                           </div>
                         </div>
                       </div>
@@ -295,55 +299,86 @@ export const SimulatorWorkspace: React.FC = () => {
                 </div>
               )}
 
-              {/* Simulated Fullscreen State */}
               {isFullscreen && remoteActive && (
-                <div className="absolute inset-0 bg-black flex items-center justify-center">
+                <div className="absolute inset-0 bg-black flex items-center justify-center overflow-hidden">
+                  {!simState.hideArrows && (
+                    <>
+                      <span
+                        aria-hidden="true"
+                        className="absolute left-3 top-1/2 -translate-y-1/2 z-20 w-8 h-8 rounded-full bg-slate-800/90 border border-slate-700 text-slate-200 flex items-center justify-center text-xs font-mono"
+                      >
+                        &lt;
+                      </span>
+                      <span
+                        aria-hidden="true"
+                        className="absolute right-3 top-1/2 -translate-y-1/2 z-20 w-8 h-8 rounded-full bg-slate-800/90 border border-slate-700 text-slate-200 flex items-center justify-center text-xs font-mono"
+                      >
+                        &gt;
+                      </span>
+                    </>
+                  )}
+
+                  {!simState.hideTakeControl && (
+                    <span className="absolute top-3 right-3 z-20 px-2.5 py-1 rounded bg-slate-800/95 border border-slate-700 text-[11px] font-medium text-slate-100">
+                      Take control
+                    </span>
+                  )}
+
                   <div
                     className={
                       simState.aspectMode === 'stretch'
-                        ? 'w-full h-full bg-gradient-to-br from-slate-800 via-slate-900 to-slate-950 flex flex-col justify-between p-6 transition-all duration-200'
-                        : 'h-full aspect-[4/3] max-w-full bg-gradient-to-br from-slate-800 via-slate-900 to-slate-950 border-x border-slate-800 flex flex-col justify-between p-6 transition-all duration-200'
+                        ? 'w-full h-full bg-gradient-to-br from-slate-800 via-slate-900 to-slate-950 flex flex-col justify-between transition-all duration-200 overflow-hidden'
+                        : 'h-full aspect-[4/3] max-w-full bg-gradient-to-br from-slate-800 via-slate-900 to-slate-950 border-x border-slate-800 flex flex-col justify-between transition-all duration-200 overflow-hidden'
                     }
                   >
-                    <div className="flex items-center justify-between gap-4 border-b border-slate-700/60 pb-3">
-                      <div className="flex items-center gap-3">
-                        <div className="h-3 w-36 rounded bg-slate-700" />
-                        <div className="h-3 w-20 rounded bg-slate-800" />
+                    {!simState.cropUrlBar && (
+                      <div className="px-4 py-2 bg-slate-950 border-b border-slate-800 flex items-center justify-between text-[11px] font-mono text-slate-400">
+                        <span>https://remote-session.internal/workspace</span>
+                        <span className="text-slate-500">Top URL bar visible</span>
                       </div>
-                      <span className="text-xs font-mono text-emerald-400">
-                        {simState.aspectMode === 'stretch'
-                          ? 'object-fit: fill · 100vw × 100vh'
-                          : 'object-fit: contain · aspect preserved'}
-                      </span>
-                    </div>
+                    )}
 
-                    <div className="space-y-3 my-auto max-w-xl">
-                      <div className="text-base font-display font-semibold text-slate-100">
-                        {simState.aspectMode === 'stretch'
-                          ? 'Fullscreen Stretch Mode Active — Side Bars Removed'
-                          : 'Fullscreen Keep Aspect Ratio Active — Original Proportions Preserved'}
+                    <div className="p-6 flex flex-col justify-between flex-1">
+                      <div className="flex items-center justify-between gap-4 border-b border-slate-700/60 pb-3">
+                        <div className="flex items-center gap-3">
+                          <div className="h-3 w-36 rounded bg-slate-700" />
+                          <div className="h-3 w-20 rounded bg-slate-800" />
+                        </div>
+                        <span className="text-xs font-mono text-emerald-400">
+                          {simState.aspectMode === 'stretch'
+                            ? 'object-fit: fill'
+                            : 'object-fit: contain'}
+                          {simState.cropUrlBar ? ' · top 6.2% cropped' : ' · full frame'}
+                        </span>
                       </div>
-                      <p className="text-xs text-slate-400 leading-relaxed">
-                        {simState.aspectMode === 'stretch'
-                          ? 'The vnc-viewer canvas stretches edge-to-edge across the entire viewport to eliminate black letterbox bars, while "Take control" and the < > navigation arrows are hidden.'
-                          : 'The vnc-viewer canvas scales up cleanly without distortion, keeping black bars on narrow or wide displays, while "Take control" and the < > navigation arrows are hidden.'}
-                      </p>
-                      <div className="grid grid-cols-3 gap-3 pt-2">
-                        <div className="h-14 rounded-lg bg-slate-800/80 border border-slate-700/60" />
-                        <div className="h-14 rounded-lg bg-slate-800/80 border border-slate-700/60" />
-                        <div className="h-14 rounded-lg bg-slate-800/80 border border-slate-700/60" />
-                      </div>
-                    </div>
 
-                    <div className="flex items-center justify-between text-xs font-mono text-slate-400 pt-3 border-t border-slate-800">
-                      <span>Press Esc or Alt+Shift+F to exit</span>
-                      <span className="text-emerald-400">Developed by Saranaeswar S</span>
+                      <div className="space-y-3 my-auto max-w-xl">
+                        <div className="text-base font-display font-semibold text-slate-100">
+                          {simState.aspectMode === 'stretch'
+                            ? 'Fullscreen Stretch Mode Active — Side Bars Removed'
+                            : 'Fullscreen Keep Aspect Ratio Active — Proportions Preserved'}
+                        </div>
+                        <p className="text-xs text-slate-400 leading-relaxed">
+                          {simState.cropUrlBar
+                            ? 'Top title and URL bar (6.2%) is cropped off cleanly while overlays are toggled by your popup preferences.'
+                            : 'Full remote viewport height is shown including the top title and URL bar.'}
+                        </p>
+                        <div className="grid grid-cols-3 gap-3 pt-2">
+                          <div className="h-14 rounded-lg bg-slate-800/80 border border-slate-700/60" />
+                          <div className="h-14 rounded-lg bg-slate-800/80 border border-slate-700/60" />
+                          <div className="h-14 rounded-lg bg-slate-800/80 border border-slate-700/60" />
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between text-xs font-mono text-slate-400 pt-3 border-t border-slate-800">
+                        <span>Press Esc or Alt+Shift+F to exit</span>
+                        <span className="text-emerald-400">Developed by Saranaeswar S</span>
+                      </div>
                     </div>
                   </div>
                 </div>
               )}
 
-              {/* Draggable Floating Extension Button */}
               {simState.enabled && remoteActive && (
                 <button
                   ref={buttonRef}
@@ -379,7 +414,7 @@ export const SimulatorWorkspace: React.FC = () => {
 
         {/* Right 4 cols: Live Interactive Popup Replica */}
         <div className="lg:col-span-4 flex flex-col items-center lg:items-stretch">
-          <div className="w-full max-w-[340px] mx-auto rounded-xl border border-slate-800 bg-[#0f172a] p-4 shadow-xl">
+          <div className="w-full max-w-[344px] mx-auto rounded-xl border border-slate-800 bg-[#0f172a] p-4 shadow-xl">
             <div className="flex items-center gap-2.5 pb-3 border-b border-slate-800">
               <img
                 src="/extension/icons/icon48.png"
@@ -403,7 +438,7 @@ export const SimulatorWorkspace: React.FC = () => {
             </div>
 
             <div className="space-y-2.5 py-3">
-              {/* On / Off Switch */}
+              {/* Enable Extension Switch */}
               <div className="flex items-center justify-between gap-3 p-3 rounded-lg bg-slate-800/80 border border-slate-700/70">
                 <div>
                   <div className="text-xs font-semibold text-slate-100">Enable Extension</div>
@@ -419,25 +454,25 @@ export const SimulatorWorkspace: React.FC = () => {
                   onClick={() =>
                     setSimState((prev) => ({ ...prev, enabled: !prev.enabled }))
                   }
-                  className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-emerald-400 ${
+                  className={`relative inline-flex h-5 w-10 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-emerald-400 ${
                     simState.enabled ? 'bg-emerald-500' : 'bg-slate-600'
                   }`}
                 >
                   <span
-                    className={`pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow transition-transform duration-150 ${
+                    className={`pointer-events-none inline-block h-4 w-4 rounded-full bg-white shadow transition-transform duration-150 ${
                       simState.enabled ? 'translate-x-5' : 'translate-x-0'
                     }`}
                   />
                 </button>
               </div>
 
-              {/* Stretch vs Keep Aspect Ratio */}
+              {/* Fullscreen Scaling */}
               <div className="p-3 rounded-lg bg-slate-800/80 border border-slate-700/70">
                 <div className="text-xs font-semibold text-slate-100">Fullscreen Scaling</div>
                 <div className="text-[11px] text-slate-400 mt-0.5">
                   Choose how the remote browser fills your screen
                 </div>
-                <div className="grid grid-cols-2 gap-1 mt-2.5 p-1 rounded-lg bg-slate-900 border border-slate-700/70">
+                <div className="grid grid-cols-2 gap-1 mt-2 p-1 rounded-lg bg-slate-900 border border-slate-700/70">
                   <button
                     type="button"
                     onClick={() =>
@@ -463,6 +498,106 @@ export const SimulatorWorkspace: React.FC = () => {
                     }`}
                   >
                     Keep Aspect Ratio
+                  </button>
+                </div>
+              </div>
+
+              {/* Fullscreen Cleanup Toggles (All ON by default) */}
+              <div className="p-3 rounded-lg bg-slate-800/80 border border-slate-700/70 space-y-2.5">
+                <div>
+                  <div className="text-xs font-semibold text-slate-100">Fullscreen Cleanup</div>
+                  <div className="text-[11px] text-slate-400">
+                    Enabled automatically in fullscreen; turn off anytime
+                  </div>
+                </div>
+
+                <div className="pt-2 border-t border-slate-700/70 flex items-center justify-between gap-3">
+                  <div>
+                    <div className="text-[11.5px] font-medium text-slate-100">
+                      Crop Top URL &amp; Title Bar
+                    </div>
+                    <div className="text-[10.5px] text-slate-400">
+                      Hide remote browser address bar
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={simState.cropUrlBar}
+                    aria-label="Crop Top URL and Title Bar"
+                    onClick={() =>
+                      setSimState((prev) => ({ ...prev, cropUrlBar: !prev.cropUrlBar }))
+                    }
+                    className={`relative inline-flex h-5 w-10 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-emerald-400 ${
+                      simState.cropUrlBar ? 'bg-emerald-500' : 'bg-slate-600'
+                    }`}
+                  >
+                    <span
+                      className={`pointer-events-none inline-block h-4 w-4 rounded-full bg-white shadow transition-transform duration-150 ${
+                        simState.cropUrlBar ? 'translate-x-5' : 'translate-x-0'
+                      }`}
+                    />
+                  </button>
+                </div>
+
+                <div className="pt-2 border-t border-slate-700/70 flex items-center justify-between gap-3">
+                  <div>
+                    <div className="text-[11.5px] font-medium text-slate-100">
+                      Hide &ldquo;Take control&rdquo; Button
+                    </div>
+                    <div className="text-[10.5px] text-slate-400">
+                      Hide control task icon while fullscreen
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={simState.hideTakeControl}
+                    aria-label="Hide Take control Button"
+                    onClick={() =>
+                      setSimState((prev) => ({
+                        ...prev,
+                        hideTakeControl: !prev.hideTakeControl
+                      }))
+                    }
+                    className={`relative inline-flex h-5 w-10 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-emerald-400 ${
+                      simState.hideTakeControl ? 'bg-emerald-500' : 'bg-slate-600'
+                    }`}
+                  >
+                    <span
+                      className={`pointer-events-none inline-block h-4 w-4 rounded-full bg-white shadow transition-transform duration-150 ${
+                        simState.hideTakeControl ? 'translate-x-5' : 'translate-x-0'
+                      }`}
+                    />
+                  </button>
+                </div>
+
+                <div className="pt-2 border-t border-slate-700/70 flex items-center justify-between gap-3">
+                  <div>
+                    <div className="text-[11.5px] font-medium text-slate-100">
+                      Hide Navigation Arrows
+                    </div>
+                    <div className="text-[10.5px] text-slate-400">
+                      Hide round &lt; &gt; screenshot buttons
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={simState.hideArrows}
+                    aria-label="Hide Navigation Arrows"
+                    onClick={() =>
+                      setSimState((prev) => ({ ...prev, hideArrows: !prev.hideArrows }))
+                    }
+                    className={`relative inline-flex h-5 w-10 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-emerald-400 ${
+                      simState.hideArrows ? 'bg-emerald-500' : 'bg-slate-600'
+                    }`}
+                  >
+                    <span
+                      className={`pointer-events-none inline-block h-4 w-4 rounded-full bg-white shadow transition-transform duration-150 ${
+                        simState.hideArrows ? 'translate-x-5' : 'translate-x-0'
+                      }`}
+                    />
                   </button>
                 </div>
               </div>
@@ -521,3 +656,7 @@ export const SimulatorWorkspace: React.FC = () => {
     </section>
   );
 };
+
+function dragMovedCheck(moved: boolean): boolean {
+  return moved;
+}

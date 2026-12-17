@@ -68,7 +68,12 @@ const UPGRADES = [
   {
     feature: 'Fullscreen Overlay Cleanup',
     before: 'Take control and < > arrow buttons stay visible over fullscreen view',
-    after: 'Automatically hides Take control and round < > screenshot arrows in fullscreen and restores them on exit'
+    after: 'Auto-enabled ON/OFF switches in popup to hide Take control and round < > screenshot arrows in fullscreen'
+  },
+  {
+    feature: 'Top URL & Title Bar Crop',
+    before: 'Remote browser title and address bar remain visible at the top',
+    after: 'Auto-enabled 6.2% top crop removes the remote URL bar in fullscreen with an ON/OFF toggle in popup'
   }
 ];
 

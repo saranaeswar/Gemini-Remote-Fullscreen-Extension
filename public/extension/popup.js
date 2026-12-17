@@ -1,10 +1,16 @@
 const DEFAULT_SETTINGS = {
   enabled: true,
   aspectMode: 'stretch',
+  hideTakeControl: true,
+  hideArrows: true,
+  cropUrlBar: true,
   buttonPos: null
 };
 
 const toggleEnabled = document.getElementById('toggle-enabled');
+const toggleCropUrl = document.getElementById('toggle-crop-url');
+const toggleHideControl = document.getElementById('toggle-hide-control');
+const toggleHideArrows = document.getElementById('toggle-hide-arrows');
 const modeStretchBtn = document.getElementById('mode-stretch');
 const modeContainBtn = document.getElementById('mode-contain');
 const toggleFsBtn = document.getElementById('btn-toggle-fs');
@@ -26,6 +32,9 @@ function renderAspectMode(mode) {
 function loadSettings() {
   chrome.storage.sync.get(DEFAULT_SETTINGS, (items) => {
     toggleEnabled.checked = typeof items.enabled === 'boolean' ? items.enabled : true;
+    toggleCropUrl.checked = typeof items.cropUrlBar === 'boolean' ? items.cropUrlBar : true;
+    toggleHideControl.checked = typeof items.hideTakeControl === 'boolean' ? items.hideTakeControl : true;
+    toggleHideArrows.checked = typeof items.hideArrows === 'boolean' ? items.hideArrows : true;
     renderAspectMode(items.aspectMode === 'contain' ? 'contain' : 'stretch');
   });
 }
@@ -74,6 +83,18 @@ async function detectActiveTab() {
 
 toggleEnabled.addEventListener('change', () => {
   chrome.storage.sync.set({ enabled: toggleEnabled.checked });
+});
+
+toggleCropUrl.addEventListener('change', () => {
+  chrome.storage.sync.set({ cropUrlBar: toggleCropUrl.checked });
+});
+
+toggleHideControl.addEventListener('change', () => {
+  chrome.storage.sync.set({ hideTakeControl: toggleHideControl.checked });
+});
+
+toggleHideArrows.addEventListener('change', () => {
+  chrome.storage.sync.set({ hideArrows: toggleHideArrows.checked });
 });
 
 modeStretchBtn.addEventListener('click', () => {

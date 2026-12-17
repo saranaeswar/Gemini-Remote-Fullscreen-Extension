@@ -9,6 +9,7 @@
   border: 0 !important;
   border-radius: 0 !important;
   background: #000000 !important;
+  overflow: hidden !important;
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
@@ -27,6 +28,7 @@
   border-radius: 0 !important;
   z-index: 2147483645 !important;
   background: #000000 !important;
+  overflow: hidden !important;
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
@@ -38,18 +40,19 @@
   height: 100vh !important;
   max-width: none !important;
   max-height: none !important;
+  overflow: hidden !important;
   display: block !important;
 }
 
-/* Stretch mode (removes black side bars) */
-[data-brocode-fs-target="true"][data-brocode-aspect="stretch"]:fullscreen vnc-viewer canvas,
-[data-brocode-fs-target="true"][data-brocode-aspect="stretch"]:fullscreen vnc-viewer video,
-[data-brocode-fs-target="true"][data-brocode-aspect="stretch"]:fullscreen vnc-viewer img,
-[data-brocode-fs-target="true"][data-brocode-aspect="stretch"]:fullscreen iframe,
-[data-brocode-fs-target="true"][data-brocode-aspect="stretch"].brocode-pseudo-fullscreen vnc-viewer canvas,
-[data-brocode-fs-target="true"][data-brocode-aspect="stretch"].brocode-pseudo-fullscreen vnc-viewer video,
-[data-brocode-fs-target="true"][data-brocode-aspect="stretch"].brocode-pseudo-fullscreen vnc-viewer img,
-[data-brocode-fs-target="true"][data-brocode-aspect="stretch"].brocode-pseudo-fullscreen iframe {
+/* Stretch mode (removes black side bars), no top URL crop */
+[data-brocode-fs-target="true"][data-brocode-aspect="stretch"][data-brocode-crop-url="false"]:fullscreen vnc-viewer canvas,
+[data-brocode-fs-target="true"][data-brocode-aspect="stretch"][data-brocode-crop-url="false"]:fullscreen vnc-viewer video,
+[data-brocode-fs-target="true"][data-brocode-aspect="stretch"][data-brocode-crop-url="false"]:fullscreen vnc-viewer img,
+[data-brocode-fs-target="true"][data-brocode-aspect="stretch"][data-brocode-crop-url="false"]:fullscreen iframe,
+[data-brocode-fs-target="true"][data-brocode-aspect="stretch"][data-brocode-crop-url="false"].brocode-pseudo-fullscreen vnc-viewer canvas,
+[data-brocode-fs-target="true"][data-brocode-aspect="stretch"][data-brocode-crop-url="false"].brocode-pseudo-fullscreen vnc-viewer video,
+[data-brocode-fs-target="true"][data-brocode-aspect="stretch"][data-brocode-crop-url="false"].brocode-pseudo-fullscreen vnc-viewer img,
+[data-brocode-fs-target="true"][data-brocode-aspect="stretch"][data-brocode-crop-url="false"].brocode-pseudo-fullscreen iframe {
   width: 100vw !important;
   height: 100vh !important;
   max-width: none !important;
@@ -61,15 +64,35 @@
   transform: none !important;
 }
 
-/* Keep aspect-ratio mode (letterboxed cleanly on black background) */
-[data-brocode-fs-target="true"][data-brocode-aspect="contain"]:fullscreen vnc-viewer canvas,
-[data-brocode-fs-target="true"][data-brocode-aspect="contain"]:fullscreen vnc-viewer video,
-[data-brocode-fs-target="true"][data-brocode-aspect="contain"]:fullscreen vnc-viewer img,
-[data-brocode-fs-target="true"][data-brocode-aspect="contain"]:fullscreen iframe,
-[data-brocode-fs-target="true"][data-brocode-aspect="contain"].brocode-pseudo-fullscreen vnc-viewer canvas,
-[data-brocode-fs-target="true"][data-brocode-aspect="contain"].brocode-pseudo-fullscreen vnc-viewer video,
-[data-brocode-fs-target="true"][data-brocode-aspect="contain"].brocode-pseudo-fullscreen vnc-viewer img,
-[data-brocode-fs-target="true"][data-brocode-aspect="contain"].brocode-pseudo-fullscreen iframe {
+/* Stretch mode with top title + URL bar cropped (CROP = 0.062 -> SCALE = 1 / (1 - 0.062) = 1.066098) */
+[data-brocode-fs-target="true"][data-brocode-aspect="stretch"][data-brocode-crop-url="true"]:fullscreen vnc-viewer canvas,
+[data-brocode-fs-target="true"][data-brocode-aspect="stretch"][data-brocode-crop-url="true"]:fullscreen vnc-viewer video,
+[data-brocode-fs-target="true"][data-brocode-aspect="stretch"][data-brocode-crop-url="true"]:fullscreen vnc-viewer img,
+[data-brocode-fs-target="true"][data-brocode-aspect="stretch"][data-brocode-crop-url="true"]:fullscreen iframe,
+[data-brocode-fs-target="true"][data-brocode-aspect="stretch"][data-brocode-crop-url="true"].brocode-pseudo-fullscreen vnc-viewer canvas,
+[data-brocode-fs-target="true"][data-brocode-aspect="stretch"][data-brocode-crop-url="true"].brocode-pseudo-fullscreen vnc-viewer video,
+[data-brocode-fs-target="true"][data-brocode-aspect="stretch"][data-brocode-crop-url="true"].brocode-pseudo-fullscreen vnc-viewer img,
+[data-brocode-fs-target="true"][data-brocode-aspect="stretch"][data-brocode-crop-url="true"].brocode-pseudo-fullscreen iframe {
+  width: 100vw !important;
+  height: calc(100vh * 1.066098) !important;
+  max-width: none !important;
+  max-height: none !important;
+  object-fit: fill !important;
+  position: fixed !important;
+  left: 0 !important;
+  top: calc(-100vh * 0.066098) !important;
+  transform: none !important;
+}
+
+/* Keep aspect-ratio mode, no top URL crop */
+[data-brocode-fs-target="true"][data-brocode-aspect="contain"][data-brocode-crop-url="false"]:fullscreen vnc-viewer canvas,
+[data-brocode-fs-target="true"][data-brocode-aspect="contain"][data-brocode-crop-url="false"]:fullscreen vnc-viewer video,
+[data-brocode-fs-target="true"][data-brocode-aspect="contain"][data-brocode-crop-url="false"]:fullscreen vnc-viewer img,
+[data-brocode-fs-target="true"][data-brocode-aspect="contain"][data-brocode-crop-url="false"]:fullscreen iframe,
+[data-brocode-fs-target="true"][data-brocode-aspect="contain"][data-brocode-crop-url="false"].brocode-pseudo-fullscreen vnc-viewer canvas,
+[data-brocode-fs-target="true"][data-brocode-aspect="contain"][data-brocode-crop-url="false"].brocode-pseudo-fullscreen vnc-viewer video,
+[data-brocode-fs-target="true"][data-brocode-aspect="contain"][data-brocode-crop-url="false"].brocode-pseudo-fullscreen vnc-viewer img,
+[data-brocode-fs-target="true"][data-brocode-aspect="contain"][data-brocode-crop-url="false"].brocode-pseudo-fullscreen iframe {
   width: 100vw !important;
   height: 100vh !important;
   max-width: 100vw !important;
@@ -81,14 +104,35 @@
   transform: none !important;
 }
 
-/* Hide round < > screenshot navigation arrows while in fullscreen */
-[data-brocode-fs-target="true"]:fullscreen .navigation-button,
-[data-brocode-fs-target="true"]:fullscreen [data-test-id$="screenshot-button"],
-[data-brocode-fs-target="true"]:fullscreen [data-testid$="screenshot-button"],
-[data-brocode-fs-target="true"]:fullscreen [class*="screenshot-button"],
-[data-brocode-fs-target="true"].brocode-pseudo-fullscreen .navigation-button,
-[data-brocode-fs-target="true"].brocode-pseudo-fullscreen [data-test-id$="screenshot-button"],
-[data-brocode-fs-target="true"].brocode-pseudo-fullscreen [data-testid$="screenshot-button"],
-[data-brocode-fs-target="true"].brocode-pseudo-fullscreen [class*="screenshot-button"] {
+/* Keep aspect-ratio mode with top title + URL bar cropped */
+[data-brocode-fs-target="true"][data-brocode-aspect="contain"][data-brocode-crop-url="true"]:fullscreen vnc-viewer canvas,
+[data-brocode-fs-target="true"][data-brocode-aspect="contain"][data-brocode-crop-url="true"]:fullscreen vnc-viewer video,
+[data-brocode-fs-target="true"][data-brocode-aspect="contain"][data-brocode-crop-url="true"]:fullscreen vnc-viewer img,
+[data-brocode-fs-target="true"][data-brocode-aspect="contain"][data-brocode-crop-url="true"]:fullscreen iframe,
+[data-brocode-fs-target="true"][data-brocode-aspect="contain"][data-brocode-crop-url="true"].brocode-pseudo-fullscreen vnc-viewer canvas,
+[data-brocode-fs-target="true"][data-brocode-aspect="contain"][data-brocode-crop-url="true"].brocode-pseudo-fullscreen vnc-viewer video,
+[data-brocode-fs-target="true"][data-brocode-aspect="contain"][data-brocode-crop-url="true"].brocode-pseudo-fullscreen vnc-viewer img,
+[data-brocode-fs-target="true"][data-brocode-aspect="contain"][data-brocode-crop-url="true"].brocode-pseudo-fullscreen iframe {
+  width: 100vw !important;
+  height: calc(100vh * 1.066098) !important;
+  max-width: none !important;
+  max-height: none !important;
+  object-fit: contain !important;
+  object-position: center bottom !important;
+  position: fixed !important;
+  left: 0 !important;
+  top: calc(-100vh * 0.066098) !important;
+  transform: none !important;
+}
+
+/* Hide round < > screenshot navigation arrows while in fullscreen (toggleable) */
+[data-brocode-fs-target="true"][data-brocode-hide-arrows="true"]:fullscreen .navigation-button,
+[data-brocode-fs-target="true"][data-brocode-hide-arrows="true"]:fullscreen [data-test-id$="screenshot-button"],
+[data-brocode-fs-target="true"][data-brocode-hide-arrows="true"]:fullscreen [data-testid$="screenshot-button"],
+[data-brocode-fs-target="true"][data-brocode-hide-arrows="true"]:fullscreen [class*="screenshot-button"],
+[data-brocode-fs-target="true"][data-brocode-hide-arrows="true"].brocode-pseudo-fullscreen .navigation-button,
+[data-brocode-fs-target="true"][data-brocode-hide-arrows="true"].brocode-pseudo-fullscreen [data-test-id$="screenshot-button"],
+[data-brocode-fs-target="true"][data-brocode-hide-arrows="true"].brocode-pseudo-fullscreen [data-testid$="screenshot-button"],
+[data-brocode-fs-target="true"][data-brocode-hide-arrows="true"].brocode-pseudo-fullscreen [class*="screenshot-button"] {
   display: none !important;
 }
