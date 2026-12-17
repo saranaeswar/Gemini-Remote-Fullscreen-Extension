@@ -90,6 +90,7 @@ Click the pinned extension icon in your browser toolbar to manage preferences (s
   - **Stretch (No Bars):** Fills `100vw × 100vh` edge-to-edge (`object-fit: fill`), eliminating black side bars.
   - **Keep Aspect Ratio:** Scales up while preserving original remote stream proportions (`object-fit: contain`).
 - **Fullscreen Cleanup (All ON by default):**
+  - **Crop tabs+URL(Browser):** Auto-enabled (`8.3%`) top crop that hides both the Chrome tab strip and address/search bar while scaling width and height by the same factor so text is not stretched (turn off anytime).
   - **Crop Top URL & Title Bar:** Crops the top `6.2%` of the remote browser stream in fullscreen to hide the remote address bar (turn off anytime to show the full top bar).
   - **Hide "Take control" Button:** Hides the control task button while in fullscreen and restores it on exit.
   - **Hide Navigation Arrows:** Hides the round `<` `>` screenshot navigation arrows while in fullscreen and restores them on exit.

@@ -74,6 +74,11 @@ const UPGRADES = [
     feature: 'Top URL & Title Bar Crop',
     before: 'Remote browser title and address bar remain visible at the top',
     after: 'Auto-enabled 6.2% top crop removes the remote URL bar in fullscreen with an ON/OFF toggle in popup'
+  },
+  {
+    feature: 'Crop tabs+URL(Browser)',
+    before: 'Chrome tab strip + search bar take space or get stretched vertically when cropped',
+    after: 'Auto-enabled 8.3% top crop hides tabs + address bar while scaling width and height uniformly so text stays unstretched'
   }
 ];
 

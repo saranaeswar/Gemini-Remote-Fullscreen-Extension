@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Gemini Remote Browser Fullscreen",
   "short_name": "Gemini Fullscreen",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "Expand Gemini's remote browser to fullscreen with stretch or aspect-ratio scaling, draggable controls, and shortcuts. Developed by Saranaeswar S.",
   "icons": {
     "16": "icons/icon16.png",

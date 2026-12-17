@@ -3,11 +3,12 @@ import { motion } from 'motion/react';
 import { GripVertical, Maximize2, Minimize2, Monitor, RotateCcw } from 'lucide-react';
 import type { AspectMode, ButtonPosition } from '../types/extension';
 
-const STORAGE_KEY = 'brocode_gemini_fs_sim_v3';
+const STORAGE_KEY = 'brocode_gemini_fs_sim_v4';
 
 interface SimState {
   enabled: boolean;
   aspectMode: AspectMode;
+  cropTabsUrl: boolean;
   cropUrlBar: boolean;
   hideTakeControl: boolean;
   hideArrows: boolean;
@@ -17,6 +18,7 @@ interface SimState {
 const DEFAULT_SIM_STATE: SimState = {
   enabled: true,
   aspectMode: 'stretch',
+  cropTabsUrl: true,
   cropUrlBar: true,
   hideTakeControl: true,
   hideArrows: true,
@@ -32,6 +34,7 @@ export const SimulatorWorkspace: React.FC = () => {
         return {
           enabled: typeof parsed.enabled === 'boolean' ? parsed.enabled : true,
           aspectMode: parsed.aspectMode === 'contain' ? 'contain' : 'stretch',
+          cropTabsUrl: typeof parsed.cropTabsUrl === 'boolean' ? parsed.cropTabsUrl : true,
           cropUrlBar: typeof parsed.cropUrlBar === 'boolean' ? parsed.cropUrlBar : true,
           hideTakeControl:
             typeof parsed.hideTakeControl === 'boolean' ? parsed.hideTakeControl : true,
@@ -142,7 +145,7 @@ export const SimulatorWorkspace: React.FC = () => {
     if (!dragMeta.current.moved && Math.hypot(dx, dy) > 5) {
       dragMeta.current.moved = true;
     }
-    if (!dragMovedCheck(dragMeta.current.moved)) return;
+    if (!dragMeta.current.moved) return;
 
     const next = getClampedPosition(
       dragMeta.current.originLeft + dx,
@@ -184,6 +187,8 @@ export const SimulatorWorkspace: React.FC = () => {
     }
   };
 
+  const activeCrop = simState.cropTabsUrl ? 8.3 : simState.cropUrlBar ? 6.2 : 0;
+
   const buttonStyle: React.CSSProperties = simState.buttonPos
     ? {
         left: `${simState.buttonPos.left}px`,
@@ -204,7 +209,7 @@ export const SimulatorWorkspace: React.FC = () => {
             01. Interactive Extension Simulator
           </h2>
           <p className="mt-1.5 text-sm text-slate-400 max-w-2xl">
-            Test the toolbar popup, drag the floating button anywhere inside the Gemini viewport, toggle URL bar cropping and overlay cleanup, or press <kbd className="px-1.5 py-0.5 text-xs bg-slate-800 border border-slate-700 rounded text-slate-200">Alt+Shift+F</kbd>.
+            Test the toolbar popup, toggle Crop tabs+URL(Browser) and URL bar cropping with uniform unstretched scaling, drag the floating button, or press <kbd className="px-1.5 py-0.5 text-xs bg-slate-800 border border-slate-700 rounded text-slate-200">Alt+Shift+F</kbd>.
           </p>
         </div>
 
@@ -240,7 +245,7 @@ export const SimulatorWorkspace: React.FC = () => {
 
             <div
               ref={viewportRef}
-              className="relative w-full h-[500px] bg-black overflow-hidden select-none"
+              className="relative w-full h-[520px] bg-black overflow-hidden select-none"
             >
               {!isFullscreen && (
                 <div className="absolute inset-0 bg-[#131314] flex flex-col items-center justify-center p-6">
@@ -269,10 +274,13 @@ export const SimulatorWorkspace: React.FC = () => {
                           &gt;
                         </span>
                         <div className="w-4/5 h-full bg-gradient-to-br from-slate-800 via-slate-900 to-slate-950 border-x border-slate-800 flex flex-col justify-between overflow-hidden">
-                          {/* Remote browser title + URL bar (6.2% top strip) */}
-                          <div className="px-3 py-1.5 bg-slate-950/90 border-b border-slate-800 flex items-center justify-between text-[10px] font-mono text-slate-400">
+                          <div className="px-3 py-1 bg-slate-950/90 border-b border-slate-800 flex items-center justify-between text-[10px] font-mono text-slate-500">
+                            <span>Chrome Tab Strip</span>
+                            <span>+ New Tab</span>
+                          </div>
+                          <div className="px-3 py-1.5 bg-slate-900/90 border-b border-slate-800 flex items-center justify-between text-[10px] font-mono text-slate-400">
                             <span className="truncate">https://remote-session.internal/workspace</span>
-                            <span className="text-slate-600 shrink-0">Remote Address Bar</span>
+                            <span className="text-slate-600 shrink-0">Address Bar</span>
                           </div>
                           <div className="p-4 space-y-2.5 my-auto">
                             <div className="h-4 w-2/3 rounded bg-emerald-500/20 border border-emerald-500/30" />
@@ -280,7 +288,7 @@ export const SimulatorWorkspace: React.FC = () => {
                             <div className="h-3 w-5/6 rounded bg-slate-800" />
                           </div>
                           <div className="px-4 pb-3 text-[11px] font-mono text-slate-400">
-                            Black side bars &amp; remote URL bar visible before fullscreen
+                            Black side bars &amp; Chrome tabs/URL visible before fullscreen
                           </div>
                         </div>
                       </div>
@@ -328,13 +336,21 @@ export const SimulatorWorkspace: React.FC = () => {
                     className={
                       simState.aspectMode === 'stretch'
                         ? 'w-full h-full bg-gradient-to-br from-slate-800 via-slate-900 to-slate-950 flex flex-col justify-between transition-all duration-200 overflow-hidden'
-                        : 'h-full aspect-[4/3] max-w-full bg-gradient-to-br from-slate-800 via-slate-900 to-slate-950 border-x border-slate-800 flex flex-col justify-between transition-all duration-200 overflow-hidden'
+                        : 'h-full aspect-[16/10] max-w-full bg-gradient-to-br from-slate-800 via-slate-900 to-slate-950 border-x border-slate-800 flex flex-col justify-between transition-all duration-200 overflow-hidden'
                     }
                   >
-                    {!simState.cropUrlBar && (
-                      <div className="px-4 py-2 bg-slate-950 border-b border-slate-800 flex items-center justify-between text-[11px] font-mono text-slate-400">
+                    {activeCrop === 0 && (
+                      <div className="px-4 py-1.5 bg-slate-950 border-b border-slate-800 flex items-center justify-between text-[10px] font-mono text-slate-500">
+                        <span>Chrome Tab Strip</span>
+                        <span>Top crop off</span>
+                      </div>
+                    )}
+                    {activeCrop < 8.3 && (
+                      <div className="px-4 py-1.5 bg-slate-900 border-b border-slate-800 flex items-center justify-between text-[11px] font-mono text-slate-400">
                         <span>https://remote-session.internal/workspace</span>
-                        <span className="text-slate-500">Top URL bar visible</span>
+                        <span className="text-slate-500">
+                          {activeCrop === 6.2 ? 'Title cropped (6.2%) · URL visible' : 'Address bar visible'}
+                        </span>
                       </div>
                     )}
 
@@ -344,24 +360,30 @@ export const SimulatorWorkspace: React.FC = () => {
                           <div className="h-3 w-36 rounded bg-slate-700" />
                           <div className="h-3 w-20 rounded bg-slate-800" />
                         </div>
-                        <span className="text-xs font-mono text-emerald-400">
+                        <span className="text-xs font-mono text-emerald-400 tabular-nums">
                           {simState.aspectMode === 'stretch'
-                            ? 'object-fit: fill'
-                            : 'object-fit: contain'}
-                          {simState.cropUrlBar ? ' · top 6.2% cropped' : ' · full frame'}
+                            ? 'uniform cover (no bars)'
+                            : 'uniform fit (contain)'}
+                          {activeCrop === 8.3
+                            ? ' · top 8.3% cropped'
+                            : activeCrop === 6.2
+                              ? ' · top 6.2% cropped'
+                              : ' · full frame'}
                         </span>
                       </div>
 
                       <div className="space-y-3 my-auto max-w-xl">
                         <div className="text-base font-display font-semibold text-slate-100">
                           {simState.aspectMode === 'stretch'
-                            ? 'Fullscreen Stretch Mode Active — Side Bars Removed'
+                            ? 'Fullscreen Uniform Cover Active — Text Crisp & Unstretched'
                             : 'Fullscreen Keep Aspect Ratio Active — Proportions Preserved'}
                         </div>
                         <p className="text-xs text-slate-400 leading-relaxed">
-                          {simState.cropUrlBar
-                            ? 'Top title and URL bar (6.2%) is cropped off cleanly while overlays are toggled by your popup preferences.'
-                            : 'Full remote viewport height is shown including the top title and URL bar.'}
+                          {activeCrop === 8.3
+                            ? 'Crop tabs+URL(Browser) is ON: top 8.3% (Chrome tab strip + address bar) is hidden while width and height scale uniformly so website content starts at the top with zero text stretching.'
+                            : activeCrop === 6.2
+                              ? 'Top 6.2% (title + address bar) is hidden with uniform width and height scaling.'
+                              : 'Full remote viewport height is shown including the Chrome tab strip and address bar.'}
                         </p>
                         <div className="grid grid-cols-3 gap-3 pt-2">
                           <div className="h-14 rounded-lg bg-slate-800/80 border border-slate-700/60" />
@@ -414,13 +436,13 @@ export const SimulatorWorkspace: React.FC = () => {
 
         {/* Right 4 cols: Live Interactive Popup Replica */}
         <div className="lg:col-span-4 flex flex-col items-center lg:items-stretch">
-          <div className="w-full max-w-[344px] mx-auto rounded-xl border border-slate-800 bg-[#0f172a] p-4 shadow-xl">
-            <div className="flex items-center gap-2.5 pb-3 border-b border-slate-800">
+          <div className="w-full max-w-[356px] mx-auto rounded-xl border border-slate-800 bg-[#0f172a] p-3.5 shadow-xl">
+            <div className="flex items-center gap-2.5 pb-2.5 border-b border-slate-800">
               <img
                 src="/extension/icons/icon48.png"
                 alt="Extension icon"
-                width={28}
-                height={28}
+                width={26}
+                height={26}
                 className="rounded-md shrink-0"
               />
               <div className="min-w-0">
@@ -437,13 +459,13 @@ export const SimulatorWorkspace: React.FC = () => {
               </div>
             </div>
 
-            <div className="space-y-2.5 py-3">
+            <div className="space-y-2 py-2.5">
               {/* Enable Extension Switch */}
-              <div className="flex items-center justify-between gap-3 p-3 rounded-lg bg-slate-800/80 border border-slate-700/70">
+              <div className="flex items-center justify-between gap-3 p-2.5 rounded-lg bg-slate-800/80 border border-slate-700/70">
                 <div>
                   <div className="text-xs font-semibold text-slate-100">Enable Extension</div>
-                  <div className="text-[11px] text-slate-400">
-                    Show draggable button on Gemini
+                  <div className="text-[10.5px] text-slate-400">
+                    Show draggable fullscreen button on Gemini
                   </div>
                 </div>
                 <button
@@ -467,12 +489,9 @@ export const SimulatorWorkspace: React.FC = () => {
               </div>
 
               {/* Fullscreen Scaling */}
-              <div className="p-3 rounded-lg bg-slate-800/80 border border-slate-700/70">
+              <div className="p-2.5 rounded-lg bg-slate-800/80 border border-slate-700/70">
                 <div className="text-xs font-semibold text-slate-100">Fullscreen Scaling</div>
-                <div className="text-[11px] text-slate-400 mt-0.5">
-                  Choose how the remote browser fills your screen
-                </div>
-                <div className="grid grid-cols-2 gap-1 mt-2 p-1 rounded-lg bg-slate-900 border border-slate-700/70">
+                <div className="grid grid-cols-2 gap-1 mt-1.5 p-1 rounded-lg bg-slate-900 border border-slate-700/70">
                   <button
                     type="button"
                     onClick={() =>
@@ -503,103 +522,60 @@ export const SimulatorWorkspace: React.FC = () => {
               </div>
 
               {/* Fullscreen Cleanup ON/OFF Buttons (All ON by default) */}
-              <div className="p-3 rounded-lg bg-slate-800/80 border border-slate-700/70 space-y-2">
+              <div className="p-2.5 rounded-lg bg-slate-800/80 border border-slate-700/70 space-y-2">
                 <div>
                   <div className="text-xs font-semibold text-slate-100">Fullscreen Cleanup</div>
-                  <div className="text-[11px] text-slate-400">
+                  <div className="text-[10.5px] text-slate-400">
                     All enabled automatically; turn off anytime
                   </div>
                 </div>
 
-                <div className="pt-2 border-t border-slate-700/70 flex items-center justify-between gap-2">
-                  <span className="text-[11.5px] font-medium text-slate-200">
-                    Crop Top URL &amp; Title Bar
-                  </span>
-                  <div className="inline-flex items-center gap-0.5 p-0.5 rounded-md bg-slate-900 border border-slate-700 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => setSimState((prev) => ({ ...prev, cropUrlBar: true }))}
-                      className={`px-2 py-1 text-[10.5px] font-bold rounded transition-colors cursor-pointer ${
-                        simState.cropUrlBar
-                          ? 'bg-emerald-500 text-emerald-950'
-                          : 'text-slate-400 hover:text-slate-200'
-                      }`}
+                {[
+                  { key: 'cropTabsUrl' as const, label: 'Crop tabs+URL(Browser)' },
+                  { key: 'cropUrlBar' as const, label: 'Crop Top URL & Title Bar' },
+                  { key: 'hideTakeControl' as const, label: 'Hide "Take control" Icon' },
+                  { key: 'hideArrows' as const, label: 'Hide < > Navigation Arrows' }
+                ].map((row) => {
+                  const isOn = simState[row.key];
+                  return (
+                    <div
+                      key={row.key}
+                      className="pt-1.5 border-t border-slate-700/70 flex items-center justify-between gap-2"
                     >
-                      ON
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setSimState((prev) => ({ ...prev, cropUrlBar: false }))}
-                      className={`px-2 py-1 text-[10.5px] font-bold rounded transition-colors cursor-pointer ${
-                        !simState.cropUrlBar
-                          ? 'bg-slate-600 text-white'
-                          : 'text-slate-400 hover:text-slate-200'
-                      }`}
-                    >
-                      OFF
-                    </button>
-                  </div>
-                </div>
-
-                <div className="pt-2 border-t border-slate-700/70 flex items-center justify-between gap-2">
-                  <span className="text-[11.5px] font-medium text-slate-200">
-                    Hide &ldquo;Take control&rdquo; Icon
-                  </span>
-                  <div className="inline-flex items-center gap-0.5 p-0.5 rounded-md bg-slate-900 border border-slate-700 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => setSimState((prev) => ({ ...prev, hideTakeControl: true }))}
-                      className={`px-2 py-1 text-[10.5px] font-bold rounded transition-colors cursor-pointer ${
-                        simState.hideTakeControl
-                          ? 'bg-emerald-500 text-emerald-950'
-                          : 'text-slate-400 hover:text-slate-200'
-                      }`}
-                    >
-                      ON
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setSimState((prev) => ({ ...prev, hideTakeControl: false }))}
-                      className={`px-2 py-1 text-[10.5px] font-bold rounded transition-colors cursor-pointer ${
-                        !simState.hideTakeControl
-                          ? 'bg-slate-600 text-white'
-                          : 'text-slate-400 hover:text-slate-200'
-                      }`}
-                    >
-                      OFF
-                    </button>
-                  </div>
-                </div>
-
-                <div className="pt-2 border-t border-slate-700/70 flex items-center justify-between gap-2">
-                  <span className="text-[11.5px] font-medium text-slate-200">
-                    Hide &lt; &gt; Navigation Arrows
-                  </span>
-                  <div className="inline-flex items-center gap-0.5 p-0.5 rounded-md bg-slate-900 border border-slate-700 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => setSimState((prev) => ({ ...prev, hideArrows: true }))}
-                      className={`px-2 py-1 text-[10.5px] font-bold rounded transition-colors cursor-pointer ${
-                        simState.hideArrows
-                          ? 'bg-emerald-500 text-emerald-950'
-                          : 'text-slate-400 hover:text-slate-200'
-                      }`}
-                    >
-                      ON
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setSimState((prev) => ({ ...prev, hideArrows: false }))}
-                      className={`px-2 py-1 text-[10.5px] font-bold rounded transition-colors cursor-pointer ${
-                        !simState.hideArrows
-                          ? 'bg-slate-600 text-white'
-                          : 'text-slate-400 hover:text-slate-200'
-                      }`}
-                    >
-                      OFF
-                    </button>
-                  </div>
-                </div>
+                      <span className="text-[11.5px] font-medium text-slate-200">
+                        {row.label}
+                      </span>
+                      <div className="inline-flex items-center gap-0.5 p-0.5 rounded-md bg-slate-900 border border-slate-700 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setSimState((prev) => ({ ...prev, [row.key]: true }))
+                          }
+                          className={`px-2 py-1 text-[10.5px] font-bold rounded transition-colors cursor-pointer ${
+                            isOn
+                              ? 'bg-emerald-500 text-emerald-950'
+                              : 'text-slate-400 hover:text-slate-200'
+                          }`}
+                        >
+                          ON
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setSimState((prev) => ({ ...prev, [row.key]: false }))
+                          }
+                          className={`px-2 py-1 text-[10.5px] font-bold rounded transition-colors cursor-pointer ${
+                            !isOn
+                              ? 'bg-slate-600 text-white'
+                              : 'text-slate-400 hover:text-slate-200'
+                          }`}
+                        >
+                          OFF
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
 
               {/* Action Buttons */}
@@ -624,7 +600,7 @@ export const SimulatorWorkspace: React.FC = () => {
               </div>
 
               {/* Shortcut Row */}
-              <div className="flex items-center justify-between px-2.5 py-2 rounded-lg bg-slate-950/70 border border-slate-800">
+              <div className="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-slate-950/70 border border-slate-800">
                 <div className="flex items-center gap-2">
                   <span className="text-[11px] text-slate-400">Shortcut</span>
                   <kbd className="px-1.5 py-0.5 text-[11px] font-mono font-semibold bg-slate-800 border border-slate-700 rounded text-slate-200">
@@ -641,7 +617,7 @@ export const SimulatorWorkspace: React.FC = () => {
               </div>
             </div>
 
-            <div className="pt-2.5 border-t border-slate-800 text-center text-[11px]">
+            <div className="pt-2 border-t border-slate-800 text-center text-[11px]">
               <motion.span
                 animate={{ opacity: [0.65, 1, 0.65] }}
                 transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
@@ -656,7 +632,3 @@ export const SimulatorWorkspace: React.FC = () => {
     </section>
   );
 };
-
-function dragMovedCheck(moved: boolean): boolean {
-  return moved;
-}
